@@ -12,6 +12,8 @@ Benmoshe, N. (2025). A Simple Solution for the Inverse Distance Weighting Interp
 
 **An update**: Sensitivity tests indicate that adjusting the IDW weight power to zero (alpha=0) will improve the accuracy of CUTHI. More graphs to support this will be posted later.
 
+**An update** One may calculate the power of s outside the multiplication, the calculation will be faster (Adi ross) 
+
 # Download IDW and CUTHI
 * Python: Look at the [cuthi.ipynb](cuthi.ipynb) to copy the function code and the example code.
 * C: Look at the [cuthi.c](cuthi.c) to copy the function code and the example code.
