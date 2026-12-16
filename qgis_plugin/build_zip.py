@@ -1,7 +1,7 @@
 """Build cuthi_interpolation.zip for "Install from ZIP" or plugins.qgis.org.
 
 Copies the shared fast_cuthi.py into the plugin folder first, so the plugin
-always ships the same code as fast_cuthi/fast_cuthi.py.
+always ships the same code as fast_cuthi/fast_cuthi.py, and adds the LICENSE.
 
 Run from anywhere: python build_zip.py
 """
@@ -12,6 +12,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = "cuthi_interpolation"
 SOURCE = os.path.join(HERE, "..", "fast_cuthi", "fast_cuthi.py")
+LICENSE = os.path.join(HERE, "..", "LICENSE")
 
 
 def main():
@@ -25,6 +26,7 @@ def main():
                     continue
                 path = os.path.join(root, name)
                 zf.write(path, os.path.relpath(path, HERE))
+        zf.write(LICENSE, PLUGIN + "/LICENSE")
     print("Wrote", target)
 
 

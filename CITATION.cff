@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite the article below."
+title: "CUTHI: Clusters Unifying Through Hiding Interpolation"
+authors:
+  - family-names: Benmoshe
+    given-names: Nir
+license: MIT
+repository-code: "https://github.com/bambiker/interpolation"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Benmoshe
+      given-names: Nir
+  title: "A Simple Solution for the Inverse Distance Weighting Interpolation (IDW) Clustering Problem"
+  journal: Sci
+  volume: 7
+  issue: 1
+  start: 30
+  year: 2025
+  doi: 10.3390/sci7010030
