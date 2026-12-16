@@ -70,4 +70,4 @@ CUTHI and IDW accuracy (coefficient of determination) as a function of amount of
 <img src="cuthi-r2-rain.png">
 
 # License
-[MIT](LICENSE): anyone may use, change and share the code, including commercially. Copies of the code must keep the license notice, which includes the citation above. If you use CUTHI or its results in published work, please cite the article; GitHub's **Cite this repository** button gives the citation in APA and BibTeX.
+[MIT](LICENSE): anyone may use, change and share the code, including commercially. Copies of the code must keep the copyright and license notice. If you use CUTHI or its results in published work, please cite the article; GitHub's **Cite this repository** button gives the citation in APA and BibTeX.
