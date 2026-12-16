@@ -21,7 +21,12 @@ Usage:
     model.set_values(new_z)                       # same stations, new measurements
 
     value = fast_cuthi(x, y, stations, s=0.5, alpha=2)   # one-shot, same call as cuthi()
+
+Run the built-in check: python fast_cuthi.py
+Run the sample-data example: python fast_cuthi.py stations.csv
 """
+import sys
+
 import numpy as np
 
 _TINY = 1e-250  # below this, a product is folded into logs to avoid underflow
@@ -167,7 +172,22 @@ def fast_cuthi(x, y, stations, s=0.5, alpha=2):
     return FastCuthi(stations, s, alpha).interpolate(x, y)
 
 
-if __name__ == "__main__":
+def _sample_example(path):
+    """Example with sample_data/stations.csv (columns name,x,y,value): CUTHI against IDW."""
+    stations = np.loadtxt(path, delimiter=",", skiprows=1, usecols=(1, 2, 3))
+    cuthi = FastCuthi(stations, s=0.5, alpha=2)
+    idw = FastCuthi(stations, s=0, alpha=2)  # s = 0 is plain IDW
+    print("Temperature at x=700000, y=3500000:")
+    print("  CUTHI %.2f  IDW %.2f" % (cuthi(700000, 3500000), idw(700000, 3500000)))
+    print("Leave-one-out cross-validation:")
+    for name, model in (("CUTHI", cuthi), ("IDW", idw)):
+        sc = model.cross_validation_scores()
+        print("  %-5s R2 %.3f  RMSE %.3f  MAE %.3f" % (name, sc["r2"], sc["rmse"], sc["mae"]))
+
+
+if __name__ == "__main__" and len(sys.argv) > 1:
+    _sample_example(sys.argv[1])  # python fast_cuthi.py stations.csv
+elif __name__ == "__main__":
     # Same test stations in every language version, so the outputs can be compared.
     n = 60
     stations = []

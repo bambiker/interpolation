@@ -9,6 +9,52 @@ remotes::install_github("bambiker/interpolation", subdir = "r_package")
 ```
 This builds the package from source, which needs a C compiler. On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/) first; on macOS, the Xcode command line tools.
 
+## Try it
+Copy and paste this into R. It reads the [sample stations](../sample_data) from this repository:
+```r
+library(cuthi)
+
+# 60 temperature stations (x, y in metres, UTM zone 36N); 20 of them are clustered
+url <- "https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv"
+st <- read.csv(url)
+
+# Temperature at one point
+cuthi_interpolate(st$x, st$y, st$temperature, xout = 700000, yout = 3500000)
+
+# Compare CUTHI with IDW by leave-one-out cross-validation
+cmp <- cuthi_compare(st$x, st$y, st$temperature)
+cmp
+head(cmp$stations)
+
+# A map (needs the terra package)
+library(terra)
+v <- vect(st, geom = c("x", "y"), crs = "EPSG:32636")
+r <- cuthi_raster(v, "temperature", res = 1000)
+plot(r, main = "CUTHI temperature")
+points(v)
+```
+Output:
+```
+[1] 22.01581
+Leave-one-out cross-validation, 60 stations (CUTHI s = 0.5, alpha = 2; IDW alpha = 2)
+
+ method     r2   rmse   mae
+  CUTHI 0.9480 0.6711 0.441
+    IDW 0.6195 1.8148 1.298
+
+CUTHI fits these stations better than IDW: RMSE 63.0% lower.
+       x       y observed cuthi_pred  cuthi_err idw_pred     idw_err better
+1 725488 3506984     16.6   16.77532  0.1753159 19.35036  2.75035532  CUTHI
+2 700976 3463968     25.8   25.56334 -0.2366643 22.37305 -3.42694900  CUTHI
+3 676463 3520952     23.1   22.60372 -0.4962771 22.04679 -1.05321169  CUTHI
+4 651951 3477936     23.7   25.49166  1.7916641 23.76789  0.06789247    IDW
+5 727439 3534920     15.4   16.19514  0.7951391 18.48672  3.08672150  CUTHI
+6 702927 3491904     22.5   22.26281 -0.2371892 21.12879 -1.37120507  CUTHI
+```
+The true temperature at (700000, 3500000) is 22.17 °C; the sample data comes from a known formula. The map:
+
+<img src="example_map.png" width="60%">
+
 ## Use
 ```r
 library(cuthi)

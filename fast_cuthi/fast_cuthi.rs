@@ -16,11 +16,13 @@
 //   let mut model = FastCuthi::new(&stations, 0.5, 2.0);
 //   let v  = model.interpolate(x, y);
 //   let r2 = model.cross_validation();
+//   let pred = model.cross_validation_predictions();
 //   model.set_values(&new_z);   // same stations, new measurements
 //
 //   let v = fast_cuthi(x, y, &stations, 0.5, 2.0);   // one-shot, same call as cuthi()
 //
-// Run the example: rustc -O fast_cuthi.rs && ./fast_cuthi
+// Run the built-in check: rustc -O fast_cuthi.rs && ./fast_cuthi
+// Run the sample-data example: ./fast_cuthi stations.csv
 
 #[derive(Clone, Copy, Debug)]
 pub struct Station {
@@ -78,6 +80,14 @@ impl FastCuthi {
 
     pub fn interpolate(&mut self, x: f64, y: f64) -> f64 {
         self.eval(x, y, None)
+    }
+
+    /// Leave-one-out predictions: element i is the value at station i
+    /// estimated from all the other stations.
+    pub fn cross_validation_predictions(&mut self) -> Vec<f64> {
+        (0..self.n)
+            .map(|i| self.eval(self.xs[i], self.ys[i], Some(i)))
+            .collect()
     }
 
     /// Leave-one-out coefficient of determination (R^2).
@@ -170,7 +180,66 @@ pub fn fast_cuthi(x: f64, y: f64, stations: &[Station], s: f64, alpha: f64) -> f
     FastCuthi::new(stations, s, alpha).interpolate(x, y)
 }
 
+/// Reads a CSV with a header line and columns name,x,y,value
+/// (like sample_data/stations.csv).
+fn read_csv(path: &str) -> Vec<Station> {
+    let text = std::fs::read_to_string(path).expect("cannot read the CSV file");
+    text.lines()
+        .skip(1)
+        .filter_map(|line| {
+            let c: Vec<f64> = line.trim().split(',').skip(1).filter_map(|v| v.parse().ok()).collect();
+            if c.len() >= 3 {
+                Some(Station { x: c[0], y: c[1], z: c[2] })
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// Prints R2, RMSE and MAE of the leave-one-out predictions.
+fn print_scores(name: &str, model: &mut FastCuthi, stations: &[Station]) {
+    let pred = model.cross_validation_predictions();
+    let n = stations.len() as f64;
+    let mean = stations.iter().map(|st| st.z).sum::<f64>() / n;
+    let (mut ss_res, mut ss_tot, mut abs_sum) = (0.0, 0.0, 0.0);
+    for (st, p) in stations.iter().zip(&pred) {
+        let e = st.z - p;
+        ss_res += e * e;
+        abs_sum += e.abs();
+        ss_tot += (st.z - mean).powi(2);
+    }
+    println!(
+        "  {:<5} R2 {:.3}  RMSE {:.3}  MAE {:.3}",
+        name,
+        1.0 - ss_res / ss_tot,
+        (ss_res / n).sqrt(),
+        abs_sum / n
+    );
+}
+
+/// Example with sample_data/stations.csv: CUTHI against IDW (s = 0).
+fn sample_example(path: &str) {
+    let stations = read_csv(path);
+    let mut cuthi = FastCuthi::new(&stations, 0.5, 2.0);
+    let mut idw = FastCuthi::new(&stations, 0.0, 2.0); // s = 0 is plain IDW
+    println!("Temperature at x=700000, y=3500000:");
+    println!(
+        "  CUTHI {:.2}  IDW {:.2}",
+        cuthi.interpolate(700000.0, 3500000.0),
+        idw.interpolate(700000.0, 3500000.0)
+    );
+    println!("Leave-one-out cross-validation:");
+    print_scores("CUTHI", &mut cuthi, &stations);
+    print_scores("IDW", &mut idw, &stations);
+}
+
 fn main() {
+    if let Some(path) = std::env::args().nth(1) {
+        // ./fast_cuthi stations.csv
+        sample_example(&path);
+        return;
+    }
     // Same test stations in every language version, so the outputs can be compared.
     let n = 60;
     let stations: Vec<Station> = (0..n)

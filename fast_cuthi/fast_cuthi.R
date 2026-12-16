@@ -15,11 +15,13 @@
 #   model <- fast_cuthi_model(stations, s = 0.5, alpha = 2)
 #   v  <- fast_cuthi_interpolate(model, x, y)       # x, y may be vectors
 #   r2 <- fast_cuthi_cross_validation(model)
+#   pred <- fast_cuthi_cross_validation_predictions(model)
 #   model$zs <- new_z                               # same stations, new measurements
 #
 #   v <- fast_cuthi(x, y, stations, s = 0.5, alpha = 2)   # one-shot
 #
-# Run the example: Rscript fast_cuthi.R
+# Run the built-in check: Rscript fast_cuthi.R
+# Run the sample-data example: Rscript fast_cuthi.R stations.csv
 
 fast_cuthi_model <- function(stations, s = 0.5, alpha = 2) {
   stations <- as.matrix(stations)
@@ -59,11 +61,16 @@ fast_cuthi_interpolate <- function(model, x, y) {
   mapply(function(px, py) .fast_cuthi_point(model, px, py), x, y)
 }
 
+# Leave-one-out predictions: element i is the value at station i
+# estimated from all the other stations.
+fast_cuthi_cross_validation_predictions <- function(model) {
+  vapply(seq_along(model$xs), function(i)
+    .fast_cuthi_point(model, model$xs[i], model$ys[i], i), numeric(1))
+}
+
 # Leave-one-out coefficient of determination (R^2).
 fast_cuthi_cross_validation <- function(model) {
-  n <- length(model$xs)
-  pred <- vapply(seq_len(n), function(i)
-    .fast_cuthi_point(model, model$xs[i], model$ys[i], i), numeric(1))
+  pred <- fast_cuthi_cross_validation_predictions(model)
   1 - sum((model$zs - pred)^2) / sum((model$zs - mean(model$zs))^2)
 }
 
@@ -74,7 +81,26 @@ fast_cuthi <- function(x, y, stations, s = 0.5, alpha = 2) {
 }
 
 # Example - runs with Rscript fast_cuthi.R, not when the file is source()d.
-if (sys.nframe() == 0L) {
+# Example with sample_data/stations.csv (columns name,x,y,value): CUTHI against IDW (s = 0).
+fast_cuthi_sample_example <- function(path) {
+  stations <- read.csv(path)[, 2:4]
+  cuthi <- fast_cuthi_model(stations, s = 0.5, alpha = 2)
+  idw <- fast_cuthi_model(stations, s = 0, alpha = 2)  # s = 0 is plain IDW
+  cat("Temperature at x=700000, y=3500000:\n")
+  cat(sprintf("  CUTHI %.2f  IDW %.2f\n", fast_cuthi_interpolate(cuthi, 700000, 3500000),
+              fast_cuthi_interpolate(idw, 700000, 3500000)))
+  cat("Leave-one-out cross-validation:\n")
+  z <- stations[[3]]
+  for (name in c("CUTHI", "IDW")) {
+    e <- z - fast_cuthi_cross_validation_predictions(if (name == "IDW") idw else cuthi)
+    cat(sprintf("  %-5s R2 %.3f  RMSE %.3f  MAE %.3f\n", name,
+                1 - sum(e^2) / sum((z - mean(z))^2), sqrt(mean(e^2)), mean(abs(e))))
+  }
+}
+
+if (sys.nframe() == 0L && length(commandArgs(trailingOnly = TRUE)) > 0) {
+  fast_cuthi_sample_example(commandArgs(trailingOnly = TRUE)[1])  # Rscript fast_cuthi.R stations.csv
+} else if (sys.nframe() == 0L) {
   # Same test stations in every language version, so the outputs can be compared.
   i <- 1:60
   x <- 200 * ((0.7548776662 * i) %% 1) - 50

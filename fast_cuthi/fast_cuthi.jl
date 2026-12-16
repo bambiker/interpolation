@@ -16,12 +16,14 @@
 #   model = FastCuthi(stations; s=0.5, alpha=2)
 #   v  = interpolate(model, x, y)       # or model(x, y)
 #   r2 = cross_validation(model)
+#   pred = cross_validation_predictions(model)
 #   set_values!(model, new_z)           # same stations, new measurements
 #
 #   v = fast_cuthi(x, y, stations; s=0.5, alpha=2)   # one-shot, same call as cuthi()
 #
 # A model keeps scratch buffers: use one model per thread.
-# Run the example: julia fast_cuthi.jl
+# Run the built-in check: julia fast_cuthi.jl
+# Run the sample-data example: julia fast_cuthi.jl stations.csv
 
 using Printf
 
@@ -123,9 +125,13 @@ end
 interpolate(m::FastCuthi, x::Real, y::Real) = _eval(m, Float64(x), Float64(y), 0)
 (m::FastCuthi)(x::Real, y::Real) = interpolate(m, x, y)
 
+# Leave-one-out predictions: element i is the value at station i
+# estimated from all the other stations.
+cross_validation_predictions(m::FastCuthi) = [_eval(m, m.xs[i], m.ys[i], i) for i in 1:m.n]
+
 # Leave-one-out coefficient of determination (R^2).
 function cross_validation(m::FastCuthi)
-    pred = [_eval(m, m.xs[i], m.ys[i], i) for i in 1:m.n]
+    pred = cross_validation_predictions(m)
     mean = sum(m.zs) / m.n
     1 - sum((m.zs .- pred) .^ 2) / sum((m.zs .- mean) .^ 2)
 end
@@ -134,7 +140,27 @@ end
 # For many points, build FastCuthi once and reuse it.
 fast_cuthi(x, y, stations; s=0.5, alpha=2) = interpolate(FastCuthi(stations; s=s, alpha=alpha), x, y)
 
-if abspath(PROGRAM_FILE) == @__FILE__
+# Example with sample_data/stations.csv (columns name,x,y,value): CUTHI against IDW (s = 0).
+function sample_example(path)
+    rows = [parse.(Float64, split(strip(line), ",")[2:4]) for line in readlines(path)[2:end] if !isempty(strip(line))]
+    stations = permutedims(hcat(rows...))
+    cuthi = FastCuthi(stations; s=0.5, alpha=2)
+    idw = FastCuthi(stations; s=0, alpha=2)  # s = 0 is plain IDW
+    println("Temperature at x=700000, y=3500000:")
+    @printf("  CUTHI %.2f  IDW %.2f\n", cuthi(700000, 3500000), idw(700000, 3500000))
+    println("Leave-one-out cross-validation:")
+    z = stations[:, 3]
+    for (name, model) in (("CUTHI", cuthi), ("IDW", idw))
+        e = z .- cross_validation_predictions(model)
+        r2 = 1 - sum(e .^ 2) / sum((z .- sum(z) / length(z)) .^ 2)
+        @printf("  %-5s R2 %.3f  RMSE %.3f  MAE %.3f\n", name, r2,
+                sqrt(sum(e .^ 2) / length(z)), sum(abs.(e)) / length(z))
+    end
+end
+
+if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
+    sample_example(ARGS[1])  # julia fast_cuthi.jl stations.csv
+elseif abspath(PROGRAM_FILE) == (@__FILE__)
     # Same test stations in every language version, so the outputs can be compared.
     i = collect(1.0:60.0)  # a plain vector: ranges use extra-precision arithmetic
     x = 200 .* mod.(0.7548776662 .* i, 1.0) .- 50

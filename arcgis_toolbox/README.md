@@ -9,6 +9,43 @@ A Python toolbox that creates a CUTHI raster from a point layer and compares CUT
 
 It uses only `arcpy` and NumPy, which come with ArcGIS Pro, and needs no extension licence such as Spatial Analyst.
 
+## Try it
+Open the **Python** window in ArcGIS Pro (**Analysis → Python → Python Window**), change the `toolbox` path to where you saved `CUTHI.pyt`, paste this, and press Enter. It downloads the [sample stations](../sample_data) and runs the tool:
+```python
+import os
+import urllib.request
+
+import arcpy
+
+toolbox = r"C:\path\to\CUTHI.pyt"   # change to where you saved CUTHI.pyt
+
+# 60 temperature stations (x, y in metres, UTM zone 36N); 20 of them are clustered
+url = "https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv"
+csv = os.path.join(arcpy.env.scratchFolder, "cuthi_stations.csv")
+urllib.request.urlretrieve(url, csv)
+stations = arcpy.management.XYTableToPoint(
+    csv, os.path.join(arcpy.env.scratchGDB, "cuthi_stations"), "x", "y",
+    coordinate_system=arcpy.SpatialReference(32636))[0]
+
+arcpy.ImportToolbox(toolbox)
+result = arcpy.cuthi.CuthiInterpolation(
+    in_features=stations,
+    z_field="temperature",
+    out_raster=os.path.join(arcpy.env.scratchFolder, "cuthi_temperature.tif"),
+    cell_size=1000,
+    out_report=os.path.join(arcpy.env.scratchFolder, "cuthi_report.html"))
+print(result.getMessages())
+```
+The messages should include:
+```
+  CUTHI    0.9480      0.6711      0.441
+  IDW      0.6195       1.815       1.298
+CUTHI fits these stations better than IDW: RMSE 63.0% lower.
+```
+The raster and the report are saved in your scratch folder, which `arcpy.env.scratchFolder` shows.
+
+This example hasn't been run in ArcGIS Pro yet. If it fails, please open an issue with the error message.
+
 ## Inputs
 | Input | Meaning |
 |---|---|

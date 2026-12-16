@@ -17,17 +17,22 @@
 //	model := NewFastCuthi(stations, 0.5, 2)
 //	v  := model.Interpolate(x, y)
 //	r2 := model.CrossValidation()
+//	pred := model.CrossValidationPredictions()
 //	model.SetValues(newZ) // same stations, new measurements
 //
 //	v := FastCuthiOnce(x, y, stations, 0.5, 2) // one-shot, same call as cuthi()
 //
 // A model keeps scratch buffers: use one model per goroutine.
-// Run the example: go run fast_cuthi.go
+// Run the built-in check: go run fast_cuthi.go
+// Run the sample-data example: go run fast_cuthi.go stations.csv
 package main
 
 import (
+	"encoding/csv"
 	"fmt"
 	"math"
+	"os"
+	"strconv"
 )
 
 type Station struct {
@@ -85,6 +90,16 @@ func (m *FastCuthi) SetValues(values []float64) {
 
 func (m *FastCuthi) Interpolate(x, y float64) float64 {
 	return m.eval(x, y, -1)
+}
+
+// CrossValidationPredictions returns the leave-one-out predictions: element i
+// is the value at station i estimated from all the other stations.
+func (m *FastCuthi) CrossValidationPredictions() []float64 {
+	out := make([]float64, m.n)
+	for i := 0; i < m.n; i++ {
+		out[i] = m.eval(m.xs[i], m.ys[i], i)
+	}
+	return out
 }
 
 // CrossValidation returns the leave-one-out coefficient of determination (R^2).
@@ -183,7 +198,72 @@ func FastCuthiOnce(x, y float64, stations []Station, s, alpha float64) float64 {
 	return NewFastCuthi(stations, s, alpha).Interpolate(x, y)
 }
 
+// readCSV reads a CSV with a header line and columns name,x,y,value
+// (like sample_data/stations.csv).
+func readCSV(path string) ([]Station, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		return nil, err
+	}
+	var stations []Station
+	for _, row := range rows[1:] {
+		var v [3]float64
+		for c := 0; c < 3; c++ {
+			if v[c], err = strconv.ParseFloat(row[c+1], 64); err != nil {
+				return nil, err
+			}
+		}
+		stations = append(stations, Station{v[0], v[1], v[2]})
+	}
+	return stations, nil
+}
+
+// printScores prints R2, RMSE and MAE of the leave-one-out predictions.
+func printScores(name string, model *FastCuthi, stations []Station) {
+	pred := model.CrossValidationPredictions()
+	n := float64(len(stations))
+	mean, ssRes, ssTot, absSum := 0.0, 0.0, 0.0, 0.0
+	for _, st := range stations {
+		mean += st.Z
+	}
+	mean /= n
+	for i, st := range stations {
+		e := st.Z - pred[i]
+		ssRes += e * e
+		absSum += math.Abs(e)
+		ssTot += (st.Z - mean) * (st.Z - mean)
+	}
+	fmt.Printf("  %-5s R2 %.3f  RMSE %.3f  MAE %.3f\n", name,
+		1-ssRes/ssTot, math.Sqrt(ssRes/n), absSum/n)
+}
+
+// sampleExample uses sample_data/stations.csv: CUTHI against IDW (s = 0).
+func sampleExample(path string) {
+	stations, err := readCSV(path)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	cuthi := NewFastCuthi(stations, 0.5, 2)
+	idw := NewFastCuthi(stations, 0, 2) // s = 0 is plain IDW
+	fmt.Println("Temperature at x=700000, y=3500000:")
+	fmt.Printf("  CUTHI %.2f  IDW %.2f\n", cuthi.Interpolate(700000, 3500000),
+		idw.Interpolate(700000, 3500000))
+	fmt.Println("Leave-one-out cross-validation:")
+	printScores("CUTHI", cuthi, stations)
+	printScores("IDW", idw, stations)
+}
+
 func main() {
+	if len(os.Args) > 1 { // go run fast_cuthi.go stations.csv
+		sampleExample(os.Args[1])
+		return
+	}
 	// Same test stations in every language version, so the outputs can be compared.
 	n := 60
 	stations := make([]Station, n)

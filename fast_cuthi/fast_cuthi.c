@@ -17,6 +17,7 @@
  *   FastCuthi *model = fast_cuthi_create(stations, n, 0.5, 2);
  *   double v  = fast_cuthi_interpolate(model, x, y);
  *   double r2 = fast_cuthi_cross_validation(model);
+ *   fast_cuthi_cross_validation_predictions(model, out);   // out: n values
  *   fast_cuthi_set_values(model, new_z);   // same stations, new measurements
  *   fast_cuthi_free(model);
  *
@@ -24,10 +25,13 @@
  *
  * A model keeps scratch buffers: use one model per thread.
  * Compile: gcc -O2 fast_cuthi.c -o fast_cuthi -lm
+ * Run the built-in check: ./fast_cuthi
+ * Run the sample-data example: ./fast_cuthi stations.csv
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <string.h>
 
 typedef struct {
     double x;
@@ -161,6 +165,12 @@ double fast_cuthi_interpolate(FastCuthi *m, double x, double y) {
     return fc_eval(m, x, y, -1);
 }
 
+/* Leave-one-out predictions: out[i] is the value at station i estimated
+   from all the other stations. out must hold n values. */
+void fast_cuthi_cross_validation_predictions(FastCuthi *m, double *out) {
+    for (int i = 0; i < m->n; i++) out[i] = fc_eval(m, m->xs[i], m->ys[i], i);
+}
+
 /* Leave-one-out coefficient of determination (R^2). */
 double fast_cuthi_cross_validation(FastCuthi *m) {
     double mean = 0.0, ss_res = 0.0, ss_tot = 0.0;
@@ -184,7 +194,67 @@ double fast_cuthi(double x, double y, Station *stations, int n, double s, double
     return v;
 }
 
-int main(void) {
+/* Reads a CSV with a header line and columns name,x,y,value (like sample_data/stations.csv). */
+static int read_csv(const char *path, Station **out) {
+    FILE *f = fopen(path, "r");
+    if (!f) return -1;
+    char line[1024];
+    int n = 0, cap = 64;
+    Station *st = malloc(cap * sizeof(Station));
+    if (!fgets(line, sizeof line, f)) { fclose(f); free(st); return -1; }   /* header */
+    while (fgets(line, sizeof line, f)) {
+        char *c = strchr(line, ',');
+        Station s;
+        if (!c || sscanf(c + 1, "%lf,%lf,%lf", &s.x, &s.y, &s.z) != 3) continue;
+        if (n == cap) { cap *= 2; st = realloc(st, cap * sizeof(Station)); }
+        st[n++] = s;
+    }
+    fclose(f);
+    *out = st;
+    return n;
+}
+
+/* Prints R2, RMSE and MAE of the leave-one-out predictions. */
+static void print_scores(const char *name, FastCuthi *m) {
+    int n = m->n;
+    double *pred = malloc(n * sizeof(double));
+    fast_cuthi_cross_validation_predictions(m, pred);
+    double mean = 0, ss_res = 0, ss_tot = 0, abs_sum = 0;
+    for (int i = 0; i < n; i++) mean += m->zs[i];
+    mean /= n;
+    for (int i = 0; i < n; i++) {
+        double e = m->zs[i] - pred[i];
+        ss_res += e * e;
+        abs_sum += fabs(e);
+        ss_tot += (m->zs[i] - mean) * (m->zs[i] - mean);
+    }
+    printf("  %-5s R2 %.3f  RMSE %.3f  MAE %.3f\n", name,
+           1 - ss_res / ss_tot, sqrt(ss_res / n), abs_sum / n);
+    free(pred);
+}
+
+/* Example with sample_data/stations.csv: CUTHI against IDW (s = 0). */
+static int sample_example(const char *path) {
+    Station *stations;
+    int n = read_csv(path, &stations);
+    if (n < 3) { fprintf(stderr, "Could not read stations from %s\n", path); return 1; }
+    FastCuthi *cuthi = fast_cuthi_create(stations, n, 0.5, 2);
+    FastCuthi *idw = fast_cuthi_create(stations, n, 0, 2);   /* s = 0 is plain IDW */
+    printf("Temperature at x=700000, y=3500000:\n");
+    printf("  CUTHI %.2f  IDW %.2f\n", fast_cuthi_interpolate(cuthi, 700000, 3500000),
+           fast_cuthi_interpolate(idw, 700000, 3500000));
+    printf("Leave-one-out cross-validation:\n");
+    print_scores("CUTHI", cuthi);
+    print_scores("IDW", idw);
+    fast_cuthi_free(cuthi);
+    fast_cuthi_free(idw);
+    free(stations);
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) return sample_example(argv[1]);   /* ./fast_cuthi stations.csv */
+
     /* Same test stations in every language version, so the outputs can be compared. */
     const int n = 60;
     Station stations[60];

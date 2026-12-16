@@ -16,11 +16,13 @@
 //   const model = new FastCuthi(stations, 0.5, 2);
 //   const v  = model.interpolate(x, y);
 //   const r2 = model.crossValidation();
+//   const pred = model.crossValidationPredictions();
 //   model.setValues(newZ);   // same stations, new measurements
 //
 //   const v = fastCuthi(x, y, stations, 0.5, 2);   // one-shot, same call as cuthi()
 //
-// Run the example: node fast_cuthi.js
+// Run the built-in check: node fast_cuthi.js
+// Run the sample-data example: node fast_cuthi.js stations.csv
 
 const TINY = 1e-250; // below this, fold the product into logs to avoid underflow
 
@@ -68,6 +70,14 @@ class FastCuthi {
 
   interpolate(x, y) {
     return this._eval(x, y, -1);
+  }
+
+  // Leave-one-out predictions: element i is the value at station i
+  // estimated from all the other stations.
+  crossValidationPredictions() {
+    const out = new Array(this.n);
+    for (let i = 0; i < this.n; i++) out[i] = this._eval(this.xs[i], this.ys[i], i);
+    return out;
   }
 
   // Leave-one-out coefficient of determination (R^2).
@@ -145,7 +155,34 @@ if (typeof module !== "undefined" && module.exports) {
 }
 
 // Example - runs when called directly with Node.js.
-if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
+// Example with sample_data/stations.csv (columns name,x,y,value): CUTHI against IDW (s = 0).
+function sampleExample(path) {
+  const lines = require("fs").readFileSync(path, "utf8").trim().split(/\r?\n/).slice(1);
+  const stations = lines.map((line) => line.split(",").slice(1, 4).map(Number));
+  const cuthi = new FastCuthi(stations, 0.5, 2);
+  const idw = new FastCuthi(stations, 0, 2); // s = 0 is plain IDW
+  console.log("Temperature at x=700000, y=3500000:");
+  console.log(`  CUTHI ${cuthi.interpolate(700000, 3500000).toFixed(2)}  IDW ${idw.interpolate(700000, 3500000).toFixed(2)}`);
+  console.log("Leave-one-out cross-validation:");
+  for (const [name, model] of [["CUTHI", cuthi], ["IDW", idw]]) {
+    const pred = model.crossValidationPredictions();
+    const z = stations.map((st) => st[2]);
+    const n = z.length;
+    const mean = z.reduce((a, b) => a + b, 0) / n;
+    let ssRes = 0, ssTot = 0, absSum = 0;
+    for (let i = 0; i < n; i++) {
+      const e = z[i] - pred[i];
+      ssRes += e * e;
+      absSum += Math.abs(e);
+      ssTot += (z[i] - mean) * (z[i] - mean);
+    }
+    console.log(`  ${name.padEnd(5)} R2 ${(1 - ssRes / ssTot).toFixed(3)}  RMSE ${Math.sqrt(ssRes / n).toFixed(3)}  MAE ${(absSum / n).toFixed(3)}`);
+  }
+}
+
+if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module && process.argv.length > 2) {
+  sampleExample(process.argv[2]); // node fast_cuthi.js stations.csv
+} else if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
   // Same test stations in every language version, so the outputs can be compared.
   const n = 60;
   const stations = [];

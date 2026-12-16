@@ -9,6 +9,45 @@ A QGIS Processing tool that creates a CUTHI raster from a point layer and compar
 
 Works with QGIS 3.16 or later. It uses NumPy and GDAL, which come with QGIS.
 
+## Try it
+After installing the plugin, open **Plugins → Python Console**, click **Show Editor**, paste this, and click **Run Script**. It downloads the [sample stations](../sample_data) and runs the tool:
+```python
+import os
+import tempfile
+import urllib.request
+
+import processing
+from qgis.PyQt.QtCore import QUrl
+
+# 60 temperature stations (x, y in metres, UTM zone 36N); 20 of them are clustered
+url = "https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv"
+path = os.path.join(tempfile.gettempdir(), "cuthi_stations.csv")
+urllib.request.urlretrieve(url, path)
+uri = QUrl.fromLocalFile(path).toString() + "?delimiter=,&xField=x&yField=y&crs=EPSG:32636"
+layer = QgsVectorLayer(uri, "stations", "delimitedtext")
+QgsProject.instance().addMapLayer(layer)
+
+result = processing.runAndLoadResults("cuthi:cuthiinterpolation", {
+    "INPUT": layer,
+    "FIELD": "temperature",
+    "PIXEL_SIZE": 1000,
+    "OUTPUT": "TEMPORARY_OUTPUT",
+    "ERRORS": "TEMPORARY_OUTPUT",
+    "REPORT": "TEMPORARY_OUTPUT",
+})
+print("CUTHI: R2 %.3f  RMSE %.3f" % (result["CUTHI_R2"], result["CUTHI_RMSE"]))
+print("IDW:   R2 %.3f  RMSE %.3f" % (result["IDW_R2"], result["IDW_RMSE"]))
+print("Report:", result["REPORT"])
+```
+Output in the console:
+```
+CUTHI: R2 0.948  RMSE 0.671
+IDW:   R2 0.620  RMSE 1.815
+```
+The map gets three new layers: the stations, the CUTHI surface and the cross-validation errors. Open the report file to see the comparison table.
+
+Without Python: download [stations.csv](https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv), add it with **Layer → Add Layer → Add Delimited Text Layer** (X field `x`, Y field `y`, CRS EPSG:32636), and run the tool from the Processing Toolbox with the value field `temperature`.
+
 ## Inputs
 | Input | Meaning |
 |---|---|
