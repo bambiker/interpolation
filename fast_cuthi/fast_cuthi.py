@@ -17,6 +17,7 @@ Usage:
     value = model(x, y)                           # one point
     grid  = model.interpolate_many(points)        # M x 2 array of x, y
     r2    = model.cross_validation()              # leave-one-out R^2
+    stats = model.cross_validation_scores()       # leave-one-out R^2, RMSE, MAE
     model.set_values(new_z)                       # same stations, new measurements
 
     value = fast_cuthi(x, y, stations, s=0.5, alpha=2)   # one-shot, same call as cuthi()
@@ -92,19 +93,72 @@ class FastCuthi:
 
     __call__ = interpolate
 
-    def interpolate_many(self, points):
-        points = np.asarray(points, dtype=np.float64)
-        return np.array([self.interpolate(px, py) for px, py in points])
+    def interpolate_many(self, points, max_elements=100_000):
+        """Interpolate an M x 2 array of points (for example raster cell centres).
+        Points are processed in batches of about max_elements matrix entries
+        (8 bytes each), which is much faster than one point at a time."""
+        points = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+        out = np.empty(len(points))
+        batch = max(1, int(max_elements // max(1, self.n * self.n)))
+        for start in range(0, len(points), batch):
+            out[start:start + batch] = self._batch(points[start:start + batch])
+        return out
 
-    def cross_validation(self):
-        """Leave-one-out coefficient of determination (R^2)."""
+    def _batch(self, pts):
+        dx = self.xs[None, :] - pts[:, 0:1]
+        dy = self.ys[None, :] - pts[:, 1:2]
+        r2 = dx * dx + dy * dy                      # (B, N)
+        exact = r2 == 0
+        rows_exact = exact.any(axis=1)
+        if rows_exact.any():
+            r2[rows_exact] = 1.0                    # placeholder; replaced below
+        w = r2 ** (-self.alpha / 2.0)
+        if self.s != 0:
+            # f[b, k, m] = (1 + cos(angle at m between station k and point b)) / 2
+            f = self.d2[None, :, :] + r2[:, None, :]
+            f -= r2[:, :, None]
+            f *= self.h[None, :, :]
+            f *= (1.0 / np.sqrt(r2))[:, None, :]
+            f += 0.5
+            np.clip(f, 0.0, 1.0, out=f)
+            p = f.prod(axis=2) * self.skip_scale[None, :]
+            hidden = p ** self.s
+            bi, ki = np.nonzero(p < _TINY)
+            if bi.size:                             # underflowed: redo with logs
+                rows = f[bi, ki]
+                ok = rows.min(axis=1) > 0
+                if ok.any():
+                    logp = np.log(rows[ok]).sum(axis=1) + np.log(self.skip_scale[ki[ok]])
+                    hidden[bi[ok], ki[ok]] = np.exp(self.s * logp)
+            w *= hidden
+        res = (w @ self.zs) / w.sum(axis=1)
+        if rows_exact.any():
+            res[rows_exact] = self.zs[exact[rows_exact].argmax(axis=1)]
+        return res
+
+    def cross_validation_predictions(self):
+        """Leave-one-out predictions: the value at each station, interpolated
+        from all the other stations."""
         pred = np.empty(self.n)
         for i in range(self.n):
             w, idx = self._weights(self.xs[i], self.ys[i], exclude=i)
             pred[i] = self.zs[idx] if idx >= 0 else np.dot(self.zs, w) / w.sum()
-        ss_res = np.sum((self.zs - pred) ** 2)
+        return pred
+
+    def cross_validation_scores(self):
+        """Leave-one-out R^2, RMSE and MAE (RMSE and MAE are in the data's units)."""
+        pred = self.cross_validation_predictions()
+        err = pred - self.zs
         ss_tot = np.sum((self.zs - self.zs.mean()) ** 2)
-        return 1.0 - ss_res / ss_tot
+        return {
+            "r2": 1.0 - np.sum(err ** 2) / ss_tot if ss_tot > 0 else float("nan"),
+            "rmse": float(np.sqrt(np.mean(err ** 2))),
+            "mae": float(np.mean(np.abs(err))),
+        }
+
+    def cross_validation(self):
+        """Leave-one-out coefficient of determination (R^2)."""
+        return self.cross_validation_scores()["r2"]
 
 
 def fast_cuthi(x, y, stations, s=0.5, alpha=2):

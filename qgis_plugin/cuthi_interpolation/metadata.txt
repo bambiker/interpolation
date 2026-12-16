@@ -1,0 +1,20 @@
+[general]
+name=CUTHI Interpolation
+qgisMinimumVersion=3.16
+description=CUTHI interpolation: IDW without the bull's-eye effect and clustering bias, with a cross-validation comparison against IDW.
+about=CUTHI ("Clusters Unifying Through Hiding" Interpolation) improves Inverse Distance Weighting (IDW). A station that is hidden behind other stations, seen from the point being estimated, gets less weight. This removes IDW's bias towards clusters of stations and its bull's-eye artifacts.
+    The tool creates an interpolated raster from a point layer and a numeric field. It also runs leave-one-out cross-validation for CUTHI and IDW and reports R², RMSE and MAE side by side, with an optional point layer of the error at every station.
+    Uses NumPy, which is included with QGIS.
+    Please cite: Benmoshe, N. (2025). A Simple Solution for the Inverse Distance Weighting Interpolation (IDW) Clustering Problem. Sci, 7(1), 30. https://doi.org/10.3390/sci7010030
+version=1.0.0
+author=Nir Benmoshe
+email=nir.benmoshe@mail.huji.ac.il
+repository=https://github.com/bambiker/interpolation
+tracker=https://github.com/bambiker/interpolation/issues
+homepage=https://github.com/bambiker/interpolation
+tags=interpolation,idw,inverse distance weighting,cuthi,raster,cross-validation,meteorology,processing
+category=Analysis
+icon=icon.svg
+experimental=False
+deprecated=False
+hasProcessingProvider=yes
