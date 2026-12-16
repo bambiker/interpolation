@@ -1,0 +1,5 @@
+src/*.o
+src/*.so
+src/*.dll
+*.tar.gz
+cuthi.Rcheck/

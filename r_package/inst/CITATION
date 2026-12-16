@@ -1,0 +1,16 @@
+bibentry(
+  bibtype = "Article",
+  title = "A Simple Solution for the Inverse Distance Weighting Interpolation (IDW) Clustering Problem",
+  author = person("Nir", "Benmoshe"),
+  journal = "Sci",
+  year = "2025",
+  volume = "7",
+  number = "1",
+  pages = "30",
+  doi = "10.3390/sci7010030",
+  textVersion = paste(
+    "Benmoshe, N. (2025). A Simple Solution for the Inverse Distance Weighting",
+    "Interpolation (IDW) Clustering Problem. Sci, 7(1), 30.",
+    "https://doi.org/10.3390/sci7010030"
+  )
+)

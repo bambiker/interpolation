@@ -49,6 +49,9 @@ Time per interpolated point, with random stations (s=0.5, alpha=2):
 | 100 | 27 ms | 0.056 ms | 0.17 ms | 0.013 ms |
 | 1000 | 2,800 ms | 8.5 ms | 19 ms | 1.3 ms |
 
+# 📦 R package
+[r_package/](r_package) is an R package with a fast C core. It interpolates points, compares CUTHI with IDW by cross-validation (`cuthi_compare()`), and creates `terra` rasters from `terra` or `sf` point layers. Install it with `remotes::install_github("bambiker/interpolation", subdir = "r_package")`. See [r_package/README.md](r_package/README.md).
+
 # 🗺️ QGIS plugin
 [qgis_plugin/](qgis_plugin) adds a **CUTHI interpolation (compare with IDW)** tool to the QGIS Processing Toolbox. It creates a CUTHI raster from a point layer and runs leave-one-out cross-validation for CUTHI and IDW. It shows R², RMSE and MAE side by side, and can create a point layer with the error at every station. See [qgis_plugin/README.md](qgis_plugin/README.md) for installation.
 
