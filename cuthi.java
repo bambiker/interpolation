@@ -1,3 +1,4 @@
+// Compile and run: javac cuthi.java && java Main
 import java.util.Random;
 
 class Station {
@@ -12,7 +13,7 @@ class Station {
     }
 }
 
-public class Main {
+class Main {
 
     public static double cuthi(double x, double y, Station[] stations, double s, double alpha) {
         for (Station station : stations) {
