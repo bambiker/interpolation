@@ -52,6 +52,9 @@ Time per interpolated point, with random stations (s=0.5, alpha=2):
 # 🗺️ QGIS plugin
 [qgis_plugin/](qgis_plugin) adds a **CUTHI interpolation (compare with IDW)** tool to the QGIS Processing Toolbox. It creates a CUTHI raster from a point layer and runs leave-one-out cross-validation for CUTHI and IDW. It shows R², RMSE and MAE side by side, and can create a point layer with the error at every station. See [qgis_plugin/README.md](qgis_plugin/README.md) for installation.
 
+# 🌐 ArcGIS Pro toolbox
+[arcgis_toolbox/](arcgis_toolbox) adds a **CUTHI Interpolation (compare with IDW)** tool to ArcGIS Pro. Like the QGIS plugin, it creates a CUTHI raster and compares CUTHI with IDW by cross-validation (R², RMSE, MAE), with optional error points and an HTML report. It needs no extension licence. See [arcgis_toolbox/README.md](arcgis_toolbox/README.md) for installation.
+
 # Using CUTHI in your work
 Need interpolation for your research/project? You can freely use the code here. If you need assistance, you can email me: nir.benmoshe@mail.huji.ac.il
 
