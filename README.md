@@ -49,6 +49,9 @@ Time per interpolated point, with random stations (s=0.5, alpha=2):
 | 100 | 27 ms | 0.056 ms | 0.17 ms | 0.013 ms |
 | 1000 | 2,800 ms | 8.5 ms | 19 ms | 1.3 ms |
 
+# 🗺️ QGIS plugin
+[qgis_plugin/](qgis_plugin) adds a **CUTHI interpolation (compare with IDW)** tool to the QGIS Processing Toolbox. It creates a CUTHI raster from a point layer and runs leave-one-out cross-validation for CUTHI and IDW. It shows R², RMSE and MAE side by side, and can create a point layer with the error at every station. See [qgis_plugin/README.md](qgis_plugin/README.md) for installation.
+
 Need interpolation for your research/project? You can freely use the code here. If you need assistance, you can email me: nir.benmoshe@mail.huji.ac.il
 
 You can easily add additional weights to the interpolation, for example, land use. If you can't do it on your own, you can add an issue, and I will add this option.
