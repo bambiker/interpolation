@@ -16,12 +16,14 @@
 //   FastCuthi model = new FastCuthi(stations, 0.5, 2);
 //   double v  = model.interpolate(x, y);
 //   double r2 = model.crossValidation();
+//   double[] pred = model.crossValidationPredictions();
 //   model.setValues(newZ);   // same stations, new measurements
 //
 //   double v = FastCuthi.fastCuthi(x, y, stations, 0.5, 2);   // one-shot
 //
 // A model keeps scratch buffers: use one model per thread.
 // Compile and run: javac FastCuthi.java && java FastCuthi
+// Run the sample-data example: java FastCuthi stations.csv
 public class FastCuthi {
 
     private static final double TINY = 1e-250; // below this, fold the product into logs
@@ -75,6 +77,14 @@ public class FastCuthi {
 
     public double interpolate(double x, double y) {
         return eval(x, y, -1);
+    }
+
+    // Leave-one-out predictions: element i is the value at station i
+    // estimated from all the other stations.
+    public double[] crossValidationPredictions() {
+        double[] out = new double[n];
+        for (int i = 0; i < n; i++) out[i] = eval(xs[i], ys[i], i);
+        return out;
     }
 
     // Leave-one-out coefficient of determination (R^2).
@@ -145,7 +155,54 @@ public class FastCuthi {
         return new FastCuthi(stations, s, alpha).interpolate(x, y);
     }
 
-    public static void main(String[] args) {
+    // Reads a CSV with a header line and columns name,x,y,value (like sample_data/stations.csv).
+    static double[][] readCsv(String path) throws java.io.IOException {
+        java.util.List<String> lines = java.nio.file.Files.readAllLines(java.nio.file.Paths.get(path));
+        java.util.List<double[]> rows = new java.util.ArrayList<>();
+        for (String line : lines.subList(1, lines.size())) {
+            String[] c = line.trim().split(",");
+            if (c.length < 4) continue;
+            rows.add(new double[] {Double.parseDouble(c[1]), Double.parseDouble(c[2]),
+                    Double.parseDouble(c[3])});
+        }
+        return rows.toArray(new double[0][]);
+    }
+
+    // Prints R2, RMSE and MAE of the leave-one-out predictions.
+    static void printScores(String name, FastCuthi model, double[][] stations) {
+        double[] pred = model.crossValidationPredictions();
+        int n = stations.length;
+        double mean = 0, ssRes = 0, ssTot = 0, absSum = 0;
+        for (double[] st : stations) mean += st[2];
+        mean /= n;
+        for (int i = 0; i < n; i++) {
+            double e = stations[i][2] - pred[i];
+            ssRes += e * e;
+            absSum += Math.abs(e);
+            ssTot += (stations[i][2] - mean) * (stations[i][2] - mean);
+        }
+        System.out.printf(java.util.Locale.ROOT, "  %-5s R2 %.3f  RMSE %.3f  MAE %.3f%n", name,
+                1 - ssRes / ssTot, Math.sqrt(ssRes / n), absSum / n);
+    }
+
+    // Example with sample_data/stations.csv: CUTHI against IDW (s = 0).
+    static void sampleExample(String path) throws java.io.IOException {
+        double[][] stations = readCsv(path);
+        FastCuthi cuthi = new FastCuthi(stations, 0.5, 2);
+        FastCuthi idw = new FastCuthi(stations, 0, 2); // s = 0 is plain IDW
+        System.out.println("Temperature at x=700000, y=3500000:");
+        System.out.printf(java.util.Locale.ROOT, "  CUTHI %.2f  IDW %.2f%n",
+                cuthi.interpolate(700000, 3500000), idw.interpolate(700000, 3500000));
+        System.out.println("Leave-one-out cross-validation:");
+        printScores("CUTHI", cuthi, stations);
+        printScores("IDW", idw, stations);
+    }
+
+    public static void main(String[] args) throws java.io.IOException {
+        if (args.length > 0) { // java FastCuthi stations.csv
+            sampleExample(args[0]);
+            return;
+        }
         // Same test stations in every language version, so the outputs can be compared.
         int n = 60;
         double[][] stations = new double[n][];

@@ -27,19 +27,169 @@ An addition to IDW interpolation that improves accuracy and eliminates the bull'
 
 Every version works the same way. Build a model once from the stations (x, y, z), then:
 * interpolate as many points as you need;
-* get the leave-one-out cross-validation R²;
+* get the leave-one-out cross-validation R², or the prediction at every station to compute other errors such as RMSE;
 * replace the measured values for the same stations (for example, every hour) without recomputing the geometry.
 
 Each version also has a one-shot `fast_cuthi(x, y, stations, s, alpha)` call with the same arguments as `cuthi()`. Each file ends with the same example, so you can check that every language prints the same numbers.
 
-Python example:
+**Try it in Python.** Copy this into a file and run it. It downloads `fast_cuthi.py` and the [sample stations](sample_data) from this repository:
 ```python
+import io
+import os
+import urllib.request
+
+import numpy as np
+
+base = "https://raw.githubusercontent.com/bambiker/interpolation/main/"
+if not os.path.exists("fast_cuthi.py"):                 # download Fast CUTHI once
+    urllib.request.urlretrieve(base + "fast_cuthi/fast_cuthi.py", "fast_cuthi.py")
 from fast_cuthi import FastCuthi
 
-model = FastCuthi(stations, s=0.5, alpha=2)   # stations: N x 3 array of x, y, z
-value = model(x, y)
-r2 = model.cross_validation()
+# 60 temperature stations (x, y in metres, UTM zone 36N); 20 of them are clustered
+csv = urllib.request.urlopen(base + "sample_data/stations.csv").read().decode()
+stations = np.loadtxt(io.StringIO(csv), delimiter=",", skiprows=1, usecols=(1, 2, 3))
+
+cuthi = FastCuthi(stations, s=0.5, alpha=2)
+idw = FastCuthi(stations, s=0, alpha=2)                 # s = 0 is plain IDW
+print("Temperature at x=700000, y=3500000:")
+print("  CUTHI %.2f  IDW %.2f" % (cuthi(700000, 3500000), idw(700000, 3500000)))
+
+print("Leave-one-out cross-validation:")
+for name, model in (("CUTHI", cuthi), ("IDW", idw)):
+    sc = model.cross_validation_scores()
+    print("  %-5s R2 %.3f  RMSE %.3f  MAE %.3f" % (name, sc["r2"], sc["rmse"], sc["mae"]))
+
+# A 100 x 100 grid (1 km cells) for a map
+xs = np.arange(650500, 750000, 1000)
+ys = np.arange(3450500, 3550000, 1000)
+gx, gy = np.meshgrid(xs, ys)
+grid = cuthi.interpolate_many(np.column_stack([gx.ravel(), gy.ravel()])).reshape(gy.shape)
+print("Grid:", grid.shape, "min %.1f max %.1f" % (grid.min(), grid.max()))
 ```
+Output:
+```
+Temperature at x=700000, y=3500000:
+  CUTHI 22.02  IDW 21.32
+Leave-one-out cross-validation:
+  CUTHI R2 0.948  RMSE 0.671  MAE 0.441
+  IDW   R2 0.620  RMSE 1.815  MAE 1.298
+Grid: (100, 100) min 15.2 max 28.3
+```
+The true temperature at that point is 22.17 °C. The sample data comes from a known formula; see [sample_data/](sample_data).
+
+**Try it in other languages.** Every version runs the same example on the sample stations and prints exactly the output above, without the grid line. Open a terminal in an empty folder, download the sample stations once:
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv
+```
+then pick your language:
+
+<details><summary>R</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.R
+Rscript fast_cuthi.R stations.csv
+```
+
+</details>
+
+<details><summary>MATLAB / GNU Octave</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_model.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_interp.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_cv.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_sample_example.m
+octave --no-gui --eval fast_cuthi_sample_example
+```
+In MATLAB, run `fast_cuthi_sample_example` in the folder with the downloaded files.
+
+</details>
+
+<details><summary>Julia</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.jl
+julia fast_cuthi.jl stations.csv
+```
+
+</details>
+
+<details><summary>C</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.c
+gcc -O2 fast_cuthi.c -o fast_cuthi -lm && ./fast_cuthi stations.csv
+```
+
+</details>
+
+<details><summary>C++</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.cpp
+g++ -O2 -std=c++17 fast_cuthi.cpp -o fast_cuthi && ./fast_cuthi stations.csv
+```
+
+</details>
+
+<details><summary>Java</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/FastCuthi.java
+java FastCuthi.java stations.csv
+```
+Needs Java 11 or newer. With older Java: `javac FastCuthi.java && java FastCuthi stations.csv`.
+
+</details>
+
+<details><summary>C#</summary>
+
+```bash
+dotnet new console -o FastCuthiDemo
+cd FastCuthiDemo
+rm Program.cs
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/FastCuthi.cs
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv
+dotnet run -- stations.csv
+```
+Needs the .NET SDK. On Windows, use `del Program.cs` instead of `rm Program.cs`.
+
+</details>
+
+<details><summary>JavaScript (Node.js)</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.js
+node fast_cuthi.js stations.csv
+```
+
+</details>
+
+<details><summary>Go</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.go
+go run fast_cuthi.go stations.csv
+```
+
+</details>
+
+<details><summary>Rust</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.rs
+rustc -O fast_cuthi.rs && ./fast_cuthi stations.csv
+```
+
+</details>
+
+<details><summary>Python (command line)</summary>
+
+```bash
+curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.py
+python fast_cuthi.py stations.csv
+```
+
+</details>
+
+On Windows, run `fast_cuthi.exe stations.csv` instead of `./fast_cuthi stations.csv`, and type `curl.exe` instead of `curl` in Windows PowerShell 5.
 
 Time per interpolated point, with random stations (s=0.5, alpha=2):
 

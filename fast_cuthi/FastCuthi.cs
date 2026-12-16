@@ -16,6 +16,7 @@
 //   var model = new FastCuthi(stations, 0.5, 2);
 //   double v  = model.Interpolate(x, y);
 //   double r2 = model.CrossValidation();
+//   double[] pred = model.CrossValidationPredictions();
 //   model.SetValues(newZ);   // same stations, new measurements
 //
 //   double v = FastCuthi.Once(x, y, stations, 0.5, 2);   // one-shot, same call as cuthi()
@@ -79,6 +80,15 @@ public class FastCuthi
     }
 
     public double Interpolate(double x, double y) => Eval(x, y, -1);
+
+    // Leave-one-out predictions: element i is the value at station i
+    // estimated from all the other stations.
+    public double[] CrossValidationPredictions()
+    {
+        var output = new double[n];
+        for (int i = 0; i < n; i++) output[i] = Eval(xs[i], ys[i], i);
+        return output;
+    }
 
     // Leave-one-out coefficient of determination (R^2).
     public double CrossValidation()
@@ -157,9 +167,58 @@ public class FastCuthi
     public static double Once(double x, double y, double[][] stations, double s = 0.5, double alpha = 2)
         => new FastCuthi(stations, s, alpha).Interpolate(x, y);
 
-    public static void Main()
+    // Reads a CSV with a header line and columns name,x,y,value (like sample_data/stations.csv).
+    static double[][] ReadCsv(string path)
+    {
+        var rows = new System.Collections.Generic.List<double[]>();
+        foreach (string line in System.Linq.Enumerable.Skip(System.IO.File.ReadLines(path), 1))
+        {
+            string[] c = line.Trim().Split(',');
+            if (c.Length < 4) continue;
+            rows.Add(new[] { double.Parse(c[1]), double.Parse(c[2]), double.Parse(c[3]) });
+        }
+        return rows.ToArray();
+    }
+
+    // Prints R2, RMSE and MAE of the leave-one-out predictions.
+    static void PrintScores(string name, FastCuthi model, double[][] stations)
+    {
+        double[] pred = model.CrossValidationPredictions();
+        int n = stations.Length;
+        double mean = 0, ssRes = 0, ssTot = 0, absSum = 0;
+        foreach (var st in stations) mean += st[2];
+        mean /= n;
+        for (int i = 0; i < n; i++)
+        {
+            double e = stations[i][2] - pred[i];
+            ssRes += e * e;
+            absSum += Math.Abs(e);
+            ssTot += (stations[i][2] - mean) * (stations[i][2] - mean);
+        }
+        Console.WriteLine($"  {name,-5} R2 {1 - ssRes / ssTot:F3}  RMSE {Math.Sqrt(ssRes / n):F3}  MAE {absSum / n:F3}");
+    }
+
+    // Example with sample_data/stations.csv: CUTHI against IDW (s = 0).
+    static void SampleExample(string path)
+    {
+        double[][] stations = ReadCsv(path);
+        var cuthi = new FastCuthi(stations, 0.5, 2);
+        var idw = new FastCuthi(stations, 0, 2); // s = 0 is plain IDW
+        Console.WriteLine("Temperature at x=700000, y=3500000:");
+        Console.WriteLine($"  CUTHI {cuthi.Interpolate(700000, 3500000):F2}  IDW {idw.Interpolate(700000, 3500000):F2}");
+        Console.WriteLine("Leave-one-out cross-validation:");
+        PrintScores("CUTHI", cuthi, stations);
+        PrintScores("IDW", idw, stations);
+    }
+
+    public static void Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        if (args.Length > 0) // dotnet run -- stations.csv
+        {
+            SampleExample(args[0]);
+            return;
+        }
         // Same test stations in every language version, so the outputs can be compared.
         int n = 60;
         var stations = new double[n][];

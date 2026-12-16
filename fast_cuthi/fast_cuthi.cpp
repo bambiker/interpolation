@@ -16,14 +16,20 @@
 //   FastCuthi model(stations, 0.5, 2);
 //   double v  = model.interpolate(x, y);
 //   double r2 = model.crossValidation();
+//   std::vector<double> pred = model.crossValidationPredictions();
 //   model.setValues(newZ);   // same stations, new measurements
 //
 //   double v = fastCuthi(x, y, stations, 0.5, 2);   // one-shot, same call as cuthi()
 //
 // A model keeps scratch buffers: use one model per thread.
 // Compile: g++ -O2 -std=c++17 fast_cuthi.cpp -o fast_cuthi
+// Run the built-in check: ./fast_cuthi
+// Run the sample-data example: ./fast_cuthi stations.csv
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include <stdexcept>
 #include <vector>
 
@@ -65,6 +71,14 @@ public:
     }
 
     double interpolate(double x, double y) { return eval(x, y, -1); }
+
+    // Leave-one-out predictions: element i is the value at station i
+    // estimated from all the other stations.
+    std::vector<double> crossValidationPredictions() {
+        std::vector<double> out(n_);
+        for (size_t i = 0; i < n_; i++) out[i] = eval(xs_[i], ys_[i], (long)i);
+        return out;
+    }
 
     // Leave-one-out coefficient of determination (R^2).
     double crossValidation() {
@@ -148,7 +162,57 @@ double fastCuthi(double x, double y, const std::vector<Station>& stations,
     return FastCuthi(stations, s, alpha).interpolate(x, y);
 }
 
-int main() {
+// Reads a CSV with a header line and columns name,x,y,value (like sample_data/stations.csv).
+std::vector<Station> readCsv(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("cannot open " + path);
+    std::vector<Station> stations;
+    std::string line;
+    std::getline(file, line);  // header
+    while (std::getline(file, line)) {
+        std::stringstream row(line);
+        std::string name, x, y, z;
+        if (std::getline(row, name, ',') && std::getline(row, x, ',') &&
+            std::getline(row, y, ',') && std::getline(row, z, ','))
+            stations.push_back({std::stod(x), std::stod(y), std::stod(z)});
+    }
+    return stations;
+}
+
+// Prints R2, RMSE and MAE of the leave-one-out predictions.
+void printScores(const char* name, FastCuthi& model, const std::vector<Station>& st) {
+    std::vector<double> pred = model.crossValidationPredictions();
+    size_t n = st.size();
+    double mean = 0, ssRes = 0, ssTot = 0, absSum = 0;
+    for (auto& s : st) mean += s.z;
+    mean /= n;
+    for (size_t i = 0; i < n; i++) {
+        double e = st[i].z - pred[i];
+        ssRes += e * e;
+        absSum += std::fabs(e);
+        ssTot += (st[i].z - mean) * (st[i].z - mean);
+    }
+    std::printf("  %-5s R2 %.3f  RMSE %.3f  MAE %.3f\n", name,
+                1 - ssRes / ssTot, std::sqrt(ssRes / n), absSum / n);
+}
+
+// Example with sample_data/stations.csv: CUTHI against IDW (s = 0).
+int sampleExample(const std::string& path) {
+    std::vector<Station> stations = readCsv(path);
+    FastCuthi cuthi(stations, 0.5, 2);
+    FastCuthi idw(stations, 0, 2);  // s = 0 is plain IDW
+    std::printf("Temperature at x=700000, y=3500000:\n");
+    std::printf("  CUTHI %.2f  IDW %.2f\n", cuthi.interpolate(700000, 3500000),
+                idw.interpolate(700000, 3500000));
+    std::printf("Leave-one-out cross-validation:\n");
+    printScores("CUTHI", cuthi, stations);
+    printScores("IDW", idw, stations);
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    if (argc > 1) return sampleExample(argv[1]);  // ./fast_cuthi stations.csv
+
     // Same test stations in every language version, so the outputs can be compared.
     const int n = 60;
     std::vector<Station> stations;
