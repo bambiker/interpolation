@@ -178,7 +178,7 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
             for vertex in geom.vertices():
                 rows.append((vertex.x(), vertex.y(), value, feature.id()))
         if skipped:
-            warnings.append(self.tr("%d features without a value or geometry were skipped.") % skipped)
+            warnings.append(self.tr("Skipped %d feature(s) without a value or geometry.") % skipped)
         if len(rows) < 3:
             raise QgsProcessingException(self.tr("At least 3 stations with values are needed."))
         data = np.array([r[:3] for r in rows], dtype=np.float64)
@@ -397,6 +397,7 @@ body {{ font-family: sans-serif; margin: 1.5em; color: #222; }}
 table {{ border-collapse: collapse; margin: 0.5em 0 1.2em; }}
 th, td {{ border: 1px solid #ccc; padding: 4px 10px; text-align: right; }}
 th {{ background: #f2f2f2; text-align: left; }}
+table.settings td {{ text-align: left; }}
 td.best {{ background: #dff0d8; font-weight: bold; }}
 .warn {{ color: #8a5a00; }}
 </style></head><body>
@@ -408,7 +409,7 @@ These scores measure the error at the stations, not everywhere on the map.</p>
 {verdict}
 {notes}
 <h3>Settings</h3>
-<table>{settings}</table>
+<table class="settings">{settings}</table>
 <p>Please cite: {citation}</p>
 </body></html>
 """.format(table=table, verdict=verdict,
