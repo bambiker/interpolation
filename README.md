@@ -7,7 +7,7 @@ An addition to IDW interpolation that improves accuracy and eliminates the bull'
 [fast_cuthi/](fast_cuthi) has an optimized CUTHI in 11 languages. It gives the same results as the original code (to floating-point rounding) and runs 8–490× faster:
 * The distances between stations are computed once, not again for every point.
 * There is no square root or division in the inner loop.
-* The hiding factors are multiplied first and raised to the power s once.
+* The hiding factors are multiplied first and raised to the power s once (idea by Adi Ross).
 * A station is dropped as soon as it is fully hidden.
 * Leave-one-out cross-validation reuses the same precomputed geometry.
 
