@@ -3,14 +3,24 @@
 An R package for CUTHI ("Clusters Unifying Through Hiding" Interpolation), an improvement of inverse distance weighting (IDW). It includes cross-validation that compares CUTHI with IDW, and rasters through `terra`. The core is written in C, so a 200 × 200 raster from 50 stations takes well under a second.
 
 ## Install
+**Step 1: install R.** If you don't have it yet, download it from https://cran.r-project.org and install it. [RStudio](https://posit.co/download/rstudio-desktop/) is an easier program for working with R; it is optional and free.
+
+**Step 2: install the tools that build packages.** The package contains C code, so R has to compile it once, while installing.
+* Windows: download and install [Rtools](https://cran.r-project.org/bin/windows/Rtools/). Choose the version that matches your R version (for example Rtools44 for R 4.4). R shows its version when it starts.
+* macOS: open the **Terminal** app, type `xcode-select --install`, press Enter and follow the instructions.
+* Linux: usually already installed. If not, install `r-base-dev` (Debian/Ubuntu) or `R-devel` (Fedora).
+
+**Step 3: install the package.** Open R or RStudio. Copy these lines, paste them into the **Console** (the window where R shows `>`), and press Enter:
 ```r
-# install.packages("remotes")
+install.packages(c("remotes", "terra"))
 remotes::install_github("bambiker/interpolation", subdir = "r_package")
 ```
-This builds the package from source, which needs a C compiler. On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/) first; on macOS, the Xcode command line tools.
+R downloads and installs everything, which takes a minute or two. If R asks you to choose a download mirror, pick any one near you. If it asks whether to update other packages, you can type `3` (None) and press Enter. `terra` is only needed for maps.
 
-## Try it
-Copy and paste this into R. It reads the [sample stations](../sample_data) from this repository:
+To check that it worked, type `library(cuthi)` and press Enter. No message means it's installed.
+
+## Try it with sample data
+Copy all of this, paste it into the R console, and press Enter. You need an internet connection: it reads 60 [sample temperature stations](../sample_data) from this page.
 ```r
 library(cuthi)
 
@@ -33,7 +43,7 @@ r <- cuthi_raster(v, "temperature", res = 1000)
 plot(r, main = "CUTHI temperature")
 points(v)
 ```
-Output:
+R prints:
 ```
 [1] 22.01581
 Leave-one-out cross-validation, 60 stations (CUTHI s = 0.5, alpha = 2; IDW alpha = 2)
@@ -51,33 +61,38 @@ CUTHI fits these stations better than IDW: RMSE 63.0% lower.
 5 727439 3534920     15.4   16.19514  0.7951391 18.48672  3.08672150  CUTHI
 6 702927 3491904     22.5   22.26281 -0.2371892 21.12879 -1.37120507  CUTHI
 ```
-The true temperature at (700000, 3500000) is 22.17 °C; the sample data comes from a known formula. The map:
+What this means:
+* `22.01581` is CUTHI's estimate at the point (700000, 3500000). The true value is 22.17 °C: the sample data comes from a known formula.
+* The table compares CUTHI and IDW by cross-validation (explained below). Here CUTHI is much better: its R² is closer to 1 and its RMSE (typical error, in °C) is much smaller.
+* The second table shows every station: its real value (`observed`), the CUTHI and IDW estimates without that station, the errors, and which method came closer (`better`).
+
+The map appears in the **Plots** window of RStudio, or in a new window in plain R:
 
 <img src="example_map.png" width="60%">
 
-## Use
+## Use it on your own data
+Save your data as a CSV file with one row per station and columns for x, y and the value, for example from Excel with **File → Save As → CSV**. Use coordinates in metres, such as UTM, not latitude and longitude. Then:
 ```r
 library(cuthi)
+st <- read.csv(file.choose())   # a window opens: choose your CSV file
+x <- st$x; y <- st$y; z <- st$temperature   # change to your column names
 
-# Interpolate at new points
-cuthi_interpolate(x, y, z, xout, yout, s = 0.5, alpha = 2)
+# Estimate the value at points of your choice (here two points)
+cuthi_interpolate(x, y, z, xout = c(700000, 710000), yout = c(3500000, 3510000))
 
 # Compare CUTHI with IDW by leave-one-out cross-validation
 cmp <- cuthi_compare(x, y, z)
-cmp
-#> Leave-one-out cross-validation, 50 stations (CUTHI s = 0.5, alpha = 2; IDW alpha = 2)
-#>
-#>  method     r2  rmse    mae
-#>   CUTHI 0.8985 1.400 0.7628
-#>     IDW 0.5868 2.826 1.5524
-#>
-#> CUTHI fits these stations better than IDW: RMSE 50.4% lower.
-cmp$stations   # each station's observed value, both predictions and errors
+cmp            # the scores
+cmp$stations   # each station's observed value, both estimates and errors
+write.csv(cmp$stations, "cuthi_errors.csv", row.names = FALSE)   # save them for Excel
 
-# A raster from a terra SpatVector or sf point layer (use a projected CRS)
-r <- cuthi_raster(points, "temperature", res = 1000)
+# A map. Change 32636 to the EPSG code of your coordinate system.
+pts <- terra::vect(st, geom = c("x", "y"), crs = "EPSG:32636")
+r <- cuthi_raster(pts, "temperature", res = 1000)   # res: cell size in metres
 terra::plot(r)
+terra::writeRaster(r, "cuthi_map.tif")   # save it as a GeoTIFF for any GIS
 ```
+`write.csv` and `writeRaster` save the files in R's working folder; type `getwd()` to see where it is.
 
 | Function | What it does |
 |---|---|
@@ -89,6 +104,12 @@ terra::plot(r)
 | `cuthi_raster()` | A `terra` raster from a point layer |
 
 `s` sets the strength of the hiding effect (0 gives plain IDW) and `alpha` the distance power. The author's sensitivity tests suggest `alpha = 0` can improve CUTHI; `cuthi_compare()` shows which works better for your data.
+
+Each function has a help page: type `?cuthi_compare` (or any other name) in the console.
+
+**How to read the scores.** Cross-validation hides one station at a time, estimates its value from all the other stations, and compares the estimate with the real value.
+* **r2** (R²): 1 is perfect, 0 is no better than using the average of all stations. A negative value means interpolation is worse than just using the average.
+* **rmse** and **mae**: the typical error, in the units of your data (for example °C). Smaller is better. RMSE gives more weight to large errors.
 
 ## Citation
 `citation("cuthi")` gives the reference:

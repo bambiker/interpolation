@@ -3,6 +3,38 @@
 
 An addition to IDW interpolation that improves accuracy and eliminates the bull's-eye effect.
 
+## In plain words
+You measured something, such as temperature or rainfall, at a few places (stations), and you want to estimate it everywhere in between, for example to draw a map. That is called **interpolation**.
+
+The most common method, **IDW** (Inverse Distance Weighting), gives every station a weight: the closer the station, the bigger its weight. IDW has two well-known problems:
+* When many stations are packed close together (a **cluster**), together they get too much weight and pull the whole map toward their values.
+* Around each station, the map shows rings of the same value, the **bull's-eye effect**.
+
+**CUTHI** fixes both. A station that is hidden behind another station, as seen from the place being estimated, gets less weight. So a cluster counts roughly like one station, and the rings disappear.
+
+## Which one should I use?
+| You use… | Go to | Programming needed? |
+|---|---|---|
+| QGIS | [QGIS plugin](#qgis-plugin) | No |
+| ArcGIS Pro | [ArcGIS Pro toolbox](#arcgis-pro-toolbox) | No |
+| R | [R package](#r-package) | Copy and paste |
+| Python, MATLAB, Julia, C, C++, Java, C#, JavaScript, Go or Rust | [Fast CUTHI](#fast-cuthi) | Yes |
+| Nothing yet, I just want to see it work | [Open the notebook in Google Colab](https://colab.research.google.com/github/bambiker/interpolation/blob/main/cuthi.ipynb): it runs in your web browser, with nothing to install. Sign in with a Google account, then choose **Runtime → Run all**. | No |
+
+Every version can also compare CUTHI with IDW on your own data, so you can see which one is more accurate for you (see [How to read the scores](#how-to-read-the-scores)).
+
+## How to read the scores
+To check how accurate a method is, **cross-validation** hides one station at a time, estimates its value from all the other stations, and compares the estimate with the real, measured value. Every tool here reports three scores:
+* **R²** (R squared): 1 is perfect, 0 is no better than using the average of all stations. A negative R² means interpolation is worse than just using the average.
+* **RMSE** and **MAE**: the typical error, in the units of your data (for example °C). Smaller is better. RMSE gives more weight to large errors.
+
+## Settings
+* **s**: how strongly hidden stations lose weight. The default is 0.5; 0 gives plain IDW.
+* **alpha**: how fast weight drops with distance. The default is 2. The author's sensitivity tests suggest alpha = 0 can improve CUTHI; cross-validation shows which is better for your data.
+* **Coordinates**: use x and y in metres, such as UTM. Latitude and longitude in degrees distort distances and angles.
+
+<a id="fast-cuthi"></a>
+
 # ⚡ Fast CUTHI (start here)
 [fast_cuthi/](fast_cuthi) has an optimized CUTHI in 11 languages. It gives the same results as the original code (to floating-point rounding) and runs 8–490× faster:
 * The distances between stations are computed once, not again for every point.
@@ -32,7 +64,15 @@ Every version works the same way. Build a model once from the stations (x, y, z)
 
 Each version also has a one-shot `fast_cuthi(x, y, stations, s, alpha)` call with the same arguments as `cuthi()`. Each file ends with the same example, so you can check that every language prints the same numbers.
 
-**Try it in Python.** Copy this into a file and run it. It downloads `fast_cuthi.py` and the [sample stations](sample_data) from this repository:
+## Try it in Python
+This example estimates temperatures from 60 [sample stations](sample_data) and compares CUTHI with IDW.
+1. Install Python from https://www.python.org/downloads/ if you don't have it. On Windows, tick **Add python.exe to PATH** in the first screen of the installer.
+2. Open a terminal (see [How to open a terminal](#how-to-open-a-terminal) below) and install NumPy: type `pip install numpy` and press Enter. If `pip` isn't found, try `python -m pip install numpy` (or `python3 -m pip install numpy`).
+3. Create a new folder, for example `cuthi_test` on your desktop.
+4. Open a text editor (Notepad on Windows, TextEdit on macOS in **Format → Make Plain Text** mode, or any code editor), copy all of the code below, paste it, and save it in that folder as `cuthi_example.py`.
+5. In the terminal, go to the folder (for example `cd Desktop/cuthi_test`) and type `python cuthi_example.py` (or `python3 cuthi_example.py`), then press Enter.
+
+The script downloads `fast_cuthi.py` and the sample stations from this page, so you need an internet connection.
 ```python
 import io
 import os
@@ -66,7 +106,7 @@ gx, gy = np.meshgrid(xs, ys)
 grid = cuthi.interpolate_many(np.column_stack([gx.ravel(), gy.ravel()])).reshape(gy.shape)
 print("Grid:", grid.shape, "min %.1f max %.1f" % (grid.min(), grid.max()))
 ```
-Output:
+It prints:
 ```
 Temperature at x=700000, y=3500000:
   CUTHI 22.02  IDW 21.32
@@ -75,15 +115,37 @@ Leave-one-out cross-validation:
   IDW   R2 0.620  RMSE 1.815  MAE 1.298
 Grid: (100, 100) min 15.2 max 28.3
 ```
-The true temperature at that point is 22.17 °C. The sample data comes from a known formula; see [sample_data/](sample_data).
+The true temperature at that point is 22.17 °C (the sample data comes from a known formula; see [sample_data/](sample_data)), so CUTHI's estimate is closer. In the cross-validation, CUTHI's R² is closer to 1 and its errors are less than half of IDW's.
 
-**Try it in other languages.** Every version runs the same example on the sample stations and prints exactly the output above, without the grid line. Open a terminal in an empty folder, download the sample stations once:
-```bash
-curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv
-```
-then pick your language:
+To use your own data, save it as a CSV file with the same columns as [stations.csv](sample_data/stations.csv) (a name, then x, y and the value), put it in the folder, and change `urllib.request.urlopen(base + "sample_data/stations.csv").read().decode()` to `open("your_file.csv").read()`. Also change the point (700000, 3500000) and the grid coordinates to places in your area.
+
+## Try it in other languages
+Every version runs the same example on the sample stations and prints exactly the output above, without the grid line.
+
+### How to open a terminal
+A terminal is a window where you type commands.
+* **Windows**: press the Windows key, type `cmd` and press Enter. Commands below that start with `curl` work in this window (Windows 10 and later).
+* **macOS**: press Cmd+Space, type `Terminal` and press Enter.
+* **Linux**: press Ctrl+Alt+T, or find **Terminal** in your applications.
+
+Type each command and press Enter. To move into a folder, type `cd` and the folder name, for example `cd Desktop`.
+
+### Steps
+1. Install the language you want to use (each section below says what you need and where to get it).
+2. Open a terminal and make an empty folder for the test:
+   ```bash
+   mkdir cuthi_test
+   cd cuthi_test
+   ```
+3. Download the sample stations into it:
+   ```bash
+   curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv
+   ```
+4. Open the section for your language, and copy and run its commands, one line at a time:
 
 <details><summary>R</summary>
+
+You need R from https://cran.r-project.org. For most R users, the [R package](#r-package) is easier.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.R
@@ -93,6 +155,8 @@ Rscript fast_cuthi.R stations.csv
 </details>
 
 <details><summary>MATLAB / GNU Octave</summary>
+
+You need MATLAB, or the free [GNU Octave](https://octave.org/download).
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_model.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_interp.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_cv.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_sample_example.m
@@ -104,6 +168,8 @@ In MATLAB, run `fast_cuthi_sample_example` in the folder with the downloaded fil
 
 <details><summary>Julia</summary>
 
+You need Julia from https://julialang.org/downloads/.
+
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.jl
 julia fast_cuthi.jl stations.csv
@@ -112,6 +178,8 @@ julia fast_cuthi.jl stations.csv
 </details>
 
 <details><summary>C</summary>
+
+You need a C compiler. Linux: `sudo apt install gcc`. macOS: `xcode-select --install`. Windows: install [MSYS2](https://www.msys2.org/) and its `mingw-w64-ucrt-x86_64-gcc` package, and use the **MSYS2 UCRT64** terminal.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.c
@@ -122,6 +190,8 @@ gcc -O2 fast_cuthi.c -o fast_cuthi -lm && ./fast_cuthi stations.csv
 
 <details><summary>C++</summary>
 
+You need a C++ compiler. Linux: `sudo apt install g++`. macOS: `xcode-select --install`. Windows: install [MSYS2](https://www.msys2.org/) and its `mingw-w64-ucrt-x86_64-gcc` package, and use the **MSYS2 UCRT64** terminal.
+
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.cpp
 g++ -O2 -std=c++17 fast_cuthi.cpp -o fast_cuthi && ./fast_cuthi stations.csv
@@ -130,6 +200,8 @@ g++ -O2 -std=c++17 fast_cuthi.cpp -o fast_cuthi && ./fast_cuthi stations.csv
 </details>
 
 <details><summary>Java</summary>
+
+You need Java 11 or later, for example from https://adoptium.net.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/FastCuthi.java
@@ -140,6 +212,8 @@ Needs Java 11 or newer. With older Java: `javac FastCuthi.java && java FastCuthi
 </details>
 
 <details><summary>C#</summary>
+
+You need the .NET SDK from https://dotnet.microsoft.com/download.
 
 ```bash
 dotnet new console -o FastCuthiDemo
@@ -155,6 +229,8 @@ Needs the .NET SDK. On Windows, use `del Program.cs` instead of `rm Program.cs`.
 
 <details><summary>JavaScript (Node.js)</summary>
 
+You need Node.js from https://nodejs.org.
+
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.js
 node fast_cuthi.js stations.csv
@@ -163,6 +239,8 @@ node fast_cuthi.js stations.csv
 </details>
 
 <details><summary>Go</summary>
+
+You need Go from https://go.dev/dl/.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.go
@@ -173,6 +251,8 @@ go run fast_cuthi.go stations.csv
 
 <details><summary>Rust</summary>
 
+You need Rust from https://rustup.rs.
+
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.rs
 rustc -O fast_cuthi.rs && ./fast_cuthi stations.csv
@@ -182,6 +262,8 @@ rustc -O fast_cuthi.rs && ./fast_cuthi stations.csv
 
 <details><summary>Python (command line)</summary>
 
+You need Python and NumPy (see [Try it in Python](#try-it-in-python)).
+
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.py
 python fast_cuthi.py stations.csv
@@ -189,9 +271,13 @@ python fast_cuthi.py stations.csv
 
 </details>
 
-On Windows, run `fast_cuthi.exe stations.csv` instead of `./fast_cuthi stations.csv`, and type `curl.exe` instead of `curl` in Windows PowerShell 5.
+On Windows, run `fast_cuthi.exe stations.csv` instead of `./fast_cuthi stations.csv`. If you use PowerShell instead of `cmd`, type `curl.exe` instead of `curl`.
 
-Time per interpolated point, with random stations (s=0.5, alpha=2):
+Each file also shows, in its first lines, how to use it in your own program.
+
+## Speed
+
+Time per estimated point, with random stations (s=0.5, alpha=2):
 
 | Stations | Python original | Python fast | C original | C fast |
 |---|---|---|---|---|
@@ -199,14 +285,20 @@ Time per interpolated point, with random stations (s=0.5, alpha=2):
 | 100 | 27 ms | 0.056 ms | 0.17 ms | 0.013 ms |
 | 1000 | 2,800 ms | 8.5 ms | 19 ms | 1.3 ms |
 
+<a id="r-package"></a>
+
 # 📦 R package
-[r_package/](r_package) is an R package with a fast C core. It interpolates points, compares CUTHI with IDW by cross-validation (`cuthi_compare()`), and creates `terra` rasters from `terra` or `sf` point layers. Install it with `remotes::install_github("bambiker/interpolation", subdir = "r_package")`. See [r_package/README.md](r_package/README.md).
+[r_package/](r_package) is an R package with a fast C core. It interpolates points, compares CUTHI with IDW by cross-validation (`cuthi_compare()`), and creates `terra` rasters from `terra` or `sf` point layers. [r_package/README.md](r_package/README.md) explains, step by step, how to install R and the package, try it on sample data and use it on your own data.
+
+<a id="qgis-plugin"></a>
 
 # 🗺️ QGIS plugin
-[qgis_plugin/](qgis_plugin) adds a **CUTHI interpolation (compare with IDW)** tool to the QGIS Processing Toolbox. It creates a CUTHI raster from a point layer and runs leave-one-out cross-validation for CUTHI and IDW. It shows R², RMSE and MAE side by side, and can create a point layer with the error at every station. See [qgis_plugin/README.md](qgis_plugin/README.md) for installation.
+[qgis_plugin/](qgis_plugin) adds a **CUTHI interpolation (compare with IDW)** tool to the QGIS Processing Toolbox. It creates a CUTHI raster from a point layer and runs leave-one-out cross-validation for CUTHI and IDW. It shows R², RMSE and MAE side by side, and can create a point layer with the error at every station. No programming is needed: [qgis_plugin/README.md](qgis_plugin/README.md) explains, step by step, how to install it, try it on sample data and use it on your own data.
+
+<a id="arcgis-pro-toolbox"></a>
 
 # 🌐 ArcGIS Pro toolbox
-[arcgis_toolbox/](arcgis_toolbox) adds a **CUTHI Interpolation (compare with IDW)** tool to ArcGIS Pro. Like the QGIS plugin, it creates a CUTHI raster and compares CUTHI with IDW by cross-validation (R², RMSE, MAE), with optional error points and an HTML report. It needs no extension licence. See [arcgis_toolbox/README.md](arcgis_toolbox/README.md) for installation.
+[arcgis_toolbox/](arcgis_toolbox) adds a **CUTHI Interpolation (compare with IDW)** tool to ArcGIS Pro. Like the QGIS plugin, it creates a CUTHI raster and compares CUTHI with IDW by cross-validation (R², RMSE, MAE), with optional error points and an HTML report. It needs no extension licence. No programming is needed: [arcgis_toolbox/README.md](arcgis_toolbox/README.md) explains, step by step, how to install it, try it on sample data and use it on your own data.
 
 # Using CUTHI in your work
 Need interpolation for your research/project? You can freely use the code here. If you need assistance, you can email me: nir.benmoshe@mail.huji.ac.il
