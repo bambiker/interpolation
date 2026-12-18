@@ -18,5 +18,12 @@ temperature = 22 + 4·sin((x − 650000) / 18000) + 3·cos((y − 3450000) / 250
 
 For example, at (700000, 3500000) the true temperature is 22.17 °C. CUTHI gives 22.02 and IDW gives 21.32.
 
-Every example in this repository reads the file straight from GitHub:
-`https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv`
+## Getting the file
+Every example in this repository reads the file straight from GitHub, so usually you don't need to download it. To get a copy:
+* Open [stations.csv](https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv), right-click the page, choose **Save As…** (or **Save Page As…**) and save it as `stations.csv`.
+* Or, in a terminal: `curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv`
+
+A CSV file is a plain table: you can open it in Excel, LibreOffice or Google Sheets to look at it.
+
+## Using your own data
+Make a table in the same format: one row per station, a header row, then the columns name, x, y and value. In Excel, save it with **File → Save As → CSV (Comma delimited)**. Use coordinates in metres (for example UTM), not latitude and longitude.
