@@ -66,11 +66,14 @@ Each version also has a one-shot `fast_cuthi(x, y, stations, s, alpha)` call wit
 
 ## Try it in Python
 This example estimates temperatures from 60 [sample stations](sample_data) and compares CUTHI with IDW.
-1. Install Python from https://www.python.org/downloads/ if you don't have it. On Windows, tick **Add python.exe to PATH** in the first screen of the installer.
-2. Open a terminal (see [How to open a terminal](#how-to-open-a-terminal) below) and install NumPy: type `pip install numpy` and press Enter. If `pip` isn't found, try `python -m pip install numpy` (or `python3 -m pip install numpy`).
+1. Open a terminal (see [How to open a terminal](#how-to-open-a-terminal) below).
+2. Install Python and NumPy:
+   * Windows: install Python from https://www.python.org/downloads/, and tick **Add python.exe to PATH** in the first screen of the installer. Then open a new terminal and run `python -m pip install numpy`.
+   * macOS: install Python from https://www.python.org/downloads/, then run `python3 -m pip install numpy`.
+   * Linux: Python is usually already installed. On Ubuntu or Debian, run `sudo apt install python3 python3-numpy`. On Fedora, run `sudo dnf install python3 python3-numpy`.
 3. Create a new folder, for example `cuthi_test` on your desktop.
-4. Open a text editor (Notepad on Windows, TextEdit on macOS in **Format → Make Plain Text** mode, or any code editor), copy all of the code below, paste it, and save it in that folder as `cuthi_example.py`.
-5. In the terminal, go to the folder (for example `cd Desktop/cuthi_test`) and type `python cuthi_example.py` (or `python3 cuthi_example.py`), then press Enter.
+4. Open a text editor (Notepad on Windows, TextEdit on macOS in **Format → Make Plain Text** mode, **Text Editor**, gedit or Kate on Linux, or any code editor), copy all of the code below, paste it, and save it in that folder as `cuthi_example.py`.
+5. In the terminal, go to the folder (for example `cd Desktop/cuthi_test`) and type `python cuthi_example.py` on Windows, or `python3 cuthi_example.py` on macOS and Linux, then press Enter.
 
 The script downloads `fast_cuthi.py` and the sample stations from this page, so you need an internet connection.
 ```python
@@ -126,7 +129,9 @@ Every version runs the same example on the sample stations and prints exactly th
 A terminal is a window where you type commands.
 * **Windows**: press the Windows key, type `cmd` and press Enter. Commands below that start with `curl` work in this window (Windows 10 and later).
 * **macOS**: press Cmd+Space, type `Terminal` and press Enter.
-* **Linux**: press Ctrl+Alt+T, or find **Terminal** in your applications.
+* **Linux**: press Ctrl+Alt+T, or find **Terminal** in your applications. If `curl` isn't installed, run `sudo apt install curl` (Ubuntu or Debian).
+
+The `sudo apt install …` commands on this page are for Ubuntu, Debian and similar systems. They ask for your password, and nothing appears on the screen while you type it. On other Linux systems, use your own package manager, such as `dnf` on Fedora.
 
 Type each command and press Enter. To move into a folder, type `cd` and the folder name, for example `cd Desktop`.
 
@@ -145,7 +150,7 @@ Type each command and press Enter. To move into a folder, type `cd` and the fold
 
 <details><summary>R</summary>
 
-You need R from https://cran.r-project.org. For most R users, the [R package](#r-package) is easier.
+You need R. Windows and macOS: https://cran.r-project.org. Linux: `sudo apt install r-base`. For most R users, the [R package](#r-package) is easier.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.R
@@ -156,7 +161,7 @@ Rscript fast_cuthi.R stations.csv
 
 <details><summary>MATLAB / GNU Octave</summary>
 
-You need MATLAB, or the free [GNU Octave](https://octave.org/download).
+You need MATLAB, or the free GNU Octave. Windows and macOS: https://octave.org/download. Linux: `sudo apt install octave`.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_model.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_interp.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_cv.m -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/matlab/fast_cuthi_sample_example.m
@@ -168,7 +173,7 @@ In MATLAB, run `fast_cuthi_sample_example` in the folder with the downloaded fil
 
 <details><summary>Julia</summary>
 
-You need Julia from https://julialang.org/downloads/.
+You need Julia. Windows, macOS and Linux: follow the instructions for your system at https://julialang.org/downloads/.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.jl
@@ -201,7 +206,7 @@ g++ -O2 -std=c++17 fast_cuthi.cpp -o fast_cuthi && ./fast_cuthi stations.csv
 
 <details><summary>Java</summary>
 
-You need Java 11 or later, for example from https://adoptium.net.
+You need Java 11 or later. Windows and macOS: https://adoptium.net. Linux: `sudo apt install default-jdk`.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/FastCuthi.java
@@ -213,7 +218,7 @@ Needs Java 11 or newer. With older Java: `javac FastCuthi.java && java FastCuthi
 
 <details><summary>C#</summary>
 
-You need the .NET SDK from https://dotnet.microsoft.com/download.
+You need the .NET SDK. Windows and macOS: https://dotnet.microsoft.com/download. Linux: `sudo apt install dotnet-sdk-8.0` on Ubuntu 24.04; for other systems, see https://learn.microsoft.com/dotnet/core/install/linux.
 
 ```bash
 dotnet new console -o FastCuthiDemo
@@ -223,13 +228,13 @@ curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv
 dotnet run -- stations.csv
 ```
-Needs the .NET SDK. On Windows, use `del Program.cs` instead of `rm Program.cs`.
+On Windows, use `del Program.cs` instead of `rm Program.cs`.
 
 </details>
 
 <details><summary>JavaScript (Node.js)</summary>
 
-You need Node.js from https://nodejs.org.
+You need Node.js. Windows and macOS: https://nodejs.org. Linux: `sudo apt install nodejs`.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.js
@@ -240,7 +245,7 @@ node fast_cuthi.js stations.csv
 
 <details><summary>Go</summary>
 
-You need Go from https://go.dev/dl/.
+You need Go. Windows and macOS: https://go.dev/dl/. Linux: `sudo apt install golang-go`.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.go
@@ -251,7 +256,7 @@ go run fast_cuthi.go stations.csv
 
 <details><summary>Rust</summary>
 
-You need Rust from https://rustup.rs.
+You need Rust. Windows and macOS: https://rustup.rs. Linux: `sudo apt install rustc`, or https://rustup.rs.
 
 ```bash
 curl -O https://raw.githubusercontent.com/bambiker/interpolation/main/fast_cuthi/fast_cuthi.rs
@@ -271,7 +276,7 @@ python fast_cuthi.py stations.csv
 
 </details>
 
-On Windows, run `fast_cuthi.exe stations.csv` instead of `./fast_cuthi stations.csv`. If you use PowerShell instead of `cmd`, type `curl.exe` instead of `curl`.
+On macOS and Linux, type `python3` instead of `python`. On Windows, run `fast_cuthi.exe stations.csv` instead of `./fast_cuthi stations.csv`. If you use PowerShell instead of `cmd`, type `curl.exe` instead of `curl`.
 
 Each file also shows, in its first lines, how to use it in your own program.
 

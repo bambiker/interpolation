@@ -3,7 +3,7 @@
 A Python toolbox that creates a CUTHI raster from a point layer and compares CUTHI with IDW by leave-one-out cross-validation.
 
 ## Install (no programming needed)
-You need ArcGIS Pro. The tool uses only what comes with it, and needs no extension licence such as Spatial Analyst.
+You need ArcGIS Pro, which runs only on Windows. On Linux or macOS, use the free [QGIS plugin](../qgis_plugin/README.md), which does the same. The tool uses only what comes with it, and needs no extension licence such as Spatial Analyst.
 
 **Step 1: download the files.**
 1. Go to https://github.com/bambiker/interpolation.
