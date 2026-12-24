@@ -26,4 +26,4 @@ Every example in this repository reads the file straight from GitHub, so usually
 A CSV file is a plain table: you can open it in Excel, LibreOffice or Google Sheets to look at it.
 
 ## Using your own data
-Make a table in the same format: one row per station, a header row, then the columns name, x, y and value. In Excel, save it with **File → Save As → CSV (Comma delimited)**. Use coordinates in metres (for example UTM), not latitude and longitude.
+Make a table in the same format: one row per station, a header row, then the columns name, x, y and value. In Excel, save it with **File → Save As → CSV (Comma delimited)**. In LibreOffice Calc (common on Linux), use **File → Save As → Text CSV** with a comma as the separator. Use coordinates in metres (for example UTM), not latitude and longitude.

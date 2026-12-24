@@ -3,7 +3,12 @@
 A QGIS Processing tool that creates a CUTHI raster from a point layer and compares CUTHI with IDW by leave-one-out cross-validation.
 
 ## Install (no programming needed)
-You need [QGIS](https://qgis.org/download/) 3.16 or later. Everything else the plugin needs comes with QGIS.
+You need [QGIS](https://qgis.org/download/) 3.16 or later. The plugin also uses NumPy and GDAL for Python:
+* Windows and macOS: they come with QGIS, so there is nothing else to install.
+* Linux: some systems install them separately. On Ubuntu or Debian, open a terminal (usually Ctrl+Alt+T) and run this. It installs QGIS too if you don't have it:
+  ```bash
+  sudo apt install qgis python3-numpy python3-gdal
+  ```
 
 **Step 1: download the files.**
 1. Go to https://github.com/bambiker/interpolation.
@@ -11,7 +16,8 @@ You need [QGIS](https://qgis.org/download/) 3.16 or later. Everything else the p
 3. Unzip it:
    * Windows: right-click the file and choose **Extract All…**, then **Extract**.
    * macOS: double-click the file.
-   
+   * Linux: right-click the file and choose **Extract** or **Extract Here** (the wording depends on your file manager).
+
    You now have a folder called `interpolation-main`.
 
 **Step 2: make the plugin zip.**
@@ -19,6 +25,7 @@ You need [QGIS](https://qgis.org/download/) 3.16 or later. Everything else the p
 2. Compress that folder (the `cuthi_interpolation` folder itself, not the files inside it):
    * Windows: right-click `cuthi_interpolation` and choose **Send to → Compressed (zipped) folder**. In Windows 11 you may need to click **Show more options** first.
    * macOS: right-click `cuthi_interpolation` and choose **Compress "cuthi_interpolation"**.
+   * Linux: right-click `cuthi_interpolation`, choose **Compress…**, choose the **.zip** format (not `.tar.xz` or `.7z`), and create the file with the name `cuthi_interpolation`. Or, in a terminal opened in the `qgis_plugin` folder, run `zip -r cuthi_interpolation.zip cuthi_interpolation`.
 
    This makes a file called `cuthi_interpolation.zip` next to the folder.
 

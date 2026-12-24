@@ -3,12 +3,16 @@
 An R package for CUTHI ("Clusters Unifying Through Hiding" Interpolation), an improvement of inverse distance weighting (IDW). It includes cross-validation that compares CUTHI with IDW, and rasters through `terra`. The core is written in C, so a 200 × 200 raster from 50 stations takes well under a second.
 
 ## Install
-**Step 1: install R.** If you don't have it yet, download it from https://cran.r-project.org and install it. [RStudio](https://posit.co/download/rstudio-desktop/) is an easier program for working with R; it is optional and free.
+**Step 1: install R**, if you don't have it yet.
+* Windows and macOS: download it from https://cran.r-project.org and install it.
+* Linux: on Ubuntu or Debian, open a terminal (usually Ctrl+Alt+T) and run `sudo apt install r-base`. For other systems, see https://cran.r-project.org.
+
+[RStudio](https://posit.co/download/rstudio-desktop/) is an easier program for working with R; it is optional and free.
 
 **Step 2: install the tools that build packages.** The package contains C code, so R has to compile it once, while installing.
 * Windows: download and install [Rtools](https://cran.r-project.org/bin/windows/Rtools/). Choose the version that matches your R version (for example Rtools44 for R 4.4). R shows its version when it starts.
 * macOS: open the **Terminal** app, type `xcode-select --install`, press Enter and follow the instructions.
-* Linux: usually already installed. If not, install `r-base-dev` (Debian/Ubuntu) or `R-devel` (Fedora).
+* Linux: on Ubuntu or Debian, run `sudo apt install r-base-dev r-cran-remotes r-cran-terra`. This also installs `remotes` and `terra` ready-made, so in Step 3 you can skip the first line. On Fedora, run `sudo dnf install R-devel`.
 
 **Step 3: install the package.** Open R or RStudio. Copy these lines, paste them into the **Console** (the window where R shows `>`), and press Enter:
 ```r
@@ -71,7 +75,7 @@ The map appears in the **Plots** window of RStudio, or in a new window in plain 
 <img src="example_map.png" width="60%">
 
 ## Use it on your own data
-Save your data as a CSV file with one row per station and columns for x, y and the value, for example from Excel with **File → Save As → CSV**. Use coordinates in metres, such as UTM, not latitude and longitude. Then:
+Save your data as a CSV file with one row per station and columns for x, y and the value, for example from Excel with **File → Save As → CSV**, or from LibreOffice Calc (common on Linux) with **File → Save As → Text CSV**. Use coordinates in metres, such as UTM, not latitude and longitude. Then:
 ```r
 library(cuthi)
 st <- read.csv(file.choose())   # a window opens: choose your CSV file
@@ -84,7 +88,7 @@ cuthi_interpolate(x, y, z, xout = c(700000, 710000), yout = c(3500000, 3510000))
 cmp <- cuthi_compare(x, y, z)
 cmp            # the scores
 cmp$stations   # each station's observed value, both estimates and errors
-write.csv(cmp$stations, "cuthi_errors.csv", row.names = FALSE)   # save them for Excel
+write.csv(cmp$stations, "cuthi_errors.csv", row.names = FALSE)   # save them for Excel or LibreOffice
 
 # A map. Change 32636 to the EPSG code of your coordinate system.
 pts <- terra::vect(st, geom = c("x", "y"), crs = "EPSG:32636")
