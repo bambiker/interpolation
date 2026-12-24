@@ -95,7 +95,8 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
             "interpolating.</p>"
             "<p><b>s</b>: strength of the hiding effect (0 gives plain IDW). "
             "<b>alpha</b>: distance power. The author's sensitivity tests suggest "
-            "that alpha = 0 can improve CUTHI. Use cross-validation to choose.</p>"
+            "that alpha = 0 may improve CUTHI in some scenarios. With alpha = 0 the "
+            "surface does not pass through the measured values.</p>"
             "<p><b>Use a projected layer</b> (for example UTM). With latitude and "
             "longitude, distances and angles are distorted.</p>"
             "<p>Computation time grows with the square of the number of stations "
@@ -191,6 +192,11 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
                 "The layer uses latitude/longitude (%s). Distances and angles are "
                 "distorted; reproject the layer to a projected CRS (for example UTM) "
                 "for correct results.") % crs.authid())
+        if alpha == 0:
+            warnings.append(self.tr(
+                "With alpha = 0 the surface does not pass through the measured values: "
+                "close to a station it can jump to a different value. Cross-validation "
+                "does not detect this. Use alpha above 0 to keep the measured values."))
         if n < 20:
             warnings.append(self.tr(
                 "Only %d stations. CUTHI's advantage over IDW usually appears with "

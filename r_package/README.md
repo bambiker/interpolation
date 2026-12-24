@@ -107,7 +107,9 @@ terra::writeRaster(r, "cuthi_map.tif")   # save it as a GeoTIFF for any GIS
 | `cv_scores()` | R², RMSE and MAE from observed and predicted values |
 | `cuthi_raster()` | A `terra` raster from a point layer |
 
-`s` sets the strength of the hiding effect (0 gives plain IDW) and `alpha` the distance power. The author's sensitivity tests suggest `alpha = 0` can improve CUTHI; `cuthi_compare()` shows which works better for your data.
+`s` sets the strength of the hiding effect (0 gives plain IDW) and `alpha` the distance power. The author's sensitivity tests suggest `alpha = 0` may improve CUTHI in some scenarios; `cuthi_compare()` shows which gives better estimates between stations.
+
+> ⚠️ **Warning about `alpha = 0`:** the map does not pass through the measured values: close to a station it can jump to a different value. Cross-validation doesn't detect this. To keep the measured values on the map, use `alpha` above 0, such as the default 2.
 
 Each function has a help page: type `?cuthi_compare` (or any other name) in the console.
 

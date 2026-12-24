@@ -166,6 +166,11 @@ class CuthiInterpolation(object):
                 "The layer uses latitude/longitude (%s). Distances and angles are "
                 "distorted; project the layer (for example to UTM) for correct "
                 "results." % sr.name)
+        if alpha == 0:
+            warnings.append(
+                "With alpha = 0 the surface does not pass through the measured values: "
+                "close to a station it can jump to a different value. Cross-validation "
+                "does not detect this. Use alpha above 0 to keep the measured values.")
         if n < 20:
             warnings.append(
                 "Only %d stations. CUTHI's advantage over IDW usually appears with "

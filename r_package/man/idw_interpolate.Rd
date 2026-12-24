@@ -14,7 +14,10 @@ idw_interpolate(x, y, z, xout, yout, alpha = 2)
 \item{xout, yout}{Coordinates of the points to interpolate.}
 
 \item{alpha}{Distance power. The author's sensitivity tests suggest that
-\code{alpha = 0} can improve CUTHI; use \code{\link[=cuthi_compare]{cuthi_compare()}} to choose.}
+\code{alpha = 0} may improve CUTHI in some scenarios; use \code{\link[=cuthi_compare]{cuthi_compare()}} to
+choose. Warning: with \code{alpha = 0} the surface does not pass through the
+measured values, so close to a station it can jump to a different value.
+Cross-validation does not detect this.}
 }
 \value{
 A numeric vector of interpolated values, one per point.

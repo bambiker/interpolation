@@ -14,7 +14,10 @@ cuthi_compare(x, y, z, s = 0.5, alpha = 2, idw_alpha = 2)
 \item{s}{Strength of the hiding effect. 0 gives plain IDW.}
 
 \item{alpha}{Distance power. The author's sensitivity tests suggest that
-\code{alpha = 0} can improve CUTHI; use \code{\link[=cuthi_compare]{cuthi_compare()}} to choose.}
+\code{alpha = 0} may improve CUTHI in some scenarios; use \code{\link[=cuthi_compare]{cuthi_compare()}} to
+choose. Warning: with \code{alpha = 0} the surface does not pass through the
+measured values, so close to a station it can jump to a different value.
+Cross-validation does not detect this.}
 
 \item{idw_alpha}{Distance power for IDW.}
 }
