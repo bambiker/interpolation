@@ -308,7 +308,7 @@ You can easily add additional weights to the interpolation, for example, land us
 *Don't forget to cite :*\
 Benmoshe, N. (2025). A Simple Solution for the Inverse Distance Weighting Interpolation (IDW) Clustering Problem. Sci, 7(1), 30. https://doi.org/10.3390/sci7010030
 
-**An update**: Sensitivity tests indicate that adjusting the IDW weight power to zero (alpha=0) will improve the accuracy of CUTHI. More graphs to support this will be posted later.
+**An update**: Sensitivity tests indicate that adjusting the IDW weight power to zero (alpha=0) may improve the accuracy of CUTHI in some scenarios. More graphs to support this will be posted later.
 
 # Compare
 CUTHI's accuracy is higher when there are a large number of stations (over twenty) thanks to the new weight that handles inhomogeneous spatial distribution of stations. This method also handles the bull's-eye effect created in IDW.
