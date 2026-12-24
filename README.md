@@ -30,7 +30,9 @@ To check how accurate a method is, **cross-validation** hides one station at a t
 
 ## Settings
 * **s**: how strongly hidden stations lose weight. The default is 0.5; 0 gives plain IDW.
-* **alpha**: how fast weight drops with distance. The default is 2. The author's sensitivity tests suggest alpha = 0 can improve CUTHI; cross-validation shows which is better for your data.
+* **alpha**: how fast weight drops with distance. The default is 2. The author's sensitivity tests suggest alpha = 0 may improve CUTHI in some scenarios; cross-validation shows which gives better estimates between stations.
+
+  > ⚠️ **Warning about alpha = 0:** the map does not pass through the measured values. Distance no longer counts, so right next to a station the estimate can jump to a different value. In the [sample data](sample_data), 1 cm from a station that measured 23.7 °C, alpha = 0 gives between 24.1 and 25.1 °C depending on the direction, while alpha = 2 gives 23.7 °C. Cross-validation doesn't detect this, because it hides the station it tests. To keep the measured values on the map, use alpha above 0.
 * **Coordinates**: use x and y in metres, such as UTM. Latitude and longitude in degrees distort distances and angles.
 
 <a id="fast-cuthi"></a>
@@ -313,7 +315,7 @@ You can easily add additional weights to the interpolation, for example, land us
 *Don't forget to cite :*\
 Benmoshe, N. (2025). A Simple Solution for the Inverse Distance Weighting Interpolation (IDW) Clustering Problem. Sci, 7(1), 30. https://doi.org/10.3390/sci7010030
 
-**An update**: Sensitivity tests indicate that adjusting the IDW weight power to zero (alpha=0) may improve the accuracy of CUTHI in some scenarios. More graphs to support this will be posted later.
+**An update**: Sensitivity tests indicate that adjusting the IDW weight power to zero (alpha=0) may improve the accuracy of CUTHI in some scenarios. More graphs to support this will be posted later. Before using alpha=0 for a map, read the warning in [Settings](#settings).
 
 # Compare
 CUTHI's accuracy is higher when there are a large number of stations (over twenty) thanks to the new weight that handles inhomogeneous spatial distribution of stations. This method also handles the bull's-eye effect created in IDW.

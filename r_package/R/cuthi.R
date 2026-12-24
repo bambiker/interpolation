@@ -47,7 +47,10 @@
 #' @param xout,yout Coordinates of the points to interpolate.
 #' @param s Strength of the hiding effect. 0 gives plain IDW.
 #' @param alpha Distance power. The author's sensitivity tests suggest that
-#'   `alpha = 0` can improve CUTHI; use [cuthi_compare()] to choose.
+#'   `alpha = 0` may improve CUTHI in some scenarios; use [cuthi_compare()] to
+#'   choose. Warning: with `alpha = 0` the surface does not pass through the
+#'   measured values, so close to a station it can jump to a different value.
+#'   Cross-validation does not detect this.
 #' @return A numeric vector of interpolated values, one per point. A point
 #'   that coincides with a station gets that station's value.
 #' @references Benmoshe, N. (2025). A Simple Solution for the Inverse Distance

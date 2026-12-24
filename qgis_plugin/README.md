@@ -101,7 +101,7 @@ You can leave every setting at its default. This is what each one does:
 | Point layer (stations) | Use a projected CRS, such as UTM. Latitude/longitude distorts distances and angles; the tool warns about it. |
 | Value field | The numeric field to interpolate. Features without a value are skipped. |
 | CUTHI hiding power s | Strength of the hiding effect (default 0.5; 0 gives plain IDW). |
-| CUTHI distance power alpha | Default 2. The author's sensitivity tests suggest alpha = 0 can improve CUTHI; cross-validation shows which is better for your data. |
+| CUTHI distance power alpha | Default 2. The author's sensitivity tests suggest alpha = 0 may improve CUTHI in some scenarios; cross-validation shows which gives better estimates between stations. **Warning:** with alpha = 0 the map does not pass through the measured values: close to a station it can jump to a different value. Cross-validation doesn't detect this. To keep the measured values on the map, use alpha above 0, such as the default 2. |
 | Compare with IDW | Also cross-validates IDW (on by default). |
 | IDW distance power | The IDW power used in the comparison (default 2). |
 | Output extent | Default: the extent of the stations. |
