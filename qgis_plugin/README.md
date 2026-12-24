@@ -10,33 +10,18 @@ You need [QGIS](https://qgis.org/download/) 3.16 or later. The plugin also uses 
   sudo apt install qgis python3-numpy python3-gdal
   ```
 
-**Step 1: download the files.**
-1. Go to https://github.com/bambiker/interpolation.
-2. Click the green **Code** button, then **Download ZIP**. Your browser saves a file called `interpolation-main.zip`, usually in your **Downloads** folder.
-3. Unzip it:
-   * Windows: right-click the file and choose **Extract All…**, then **Extract**.
-   * macOS: double-click the file.
-   * Linux: right-click the file and choose **Extract** or **Extract Here** (the wording depends on your file manager).
+**Step 1: download the plugin.** Click this link: [**cuthi_interpolation.zip**](https://github.com/bambiker/interpolation/releases/latest/download/cuthi_interpolation.zip). Your browser saves the file, usually in your **Downloads** folder. Don't unzip it: QGIS needs the zip file itself.
 
-   You now have a folder called `interpolation-main`.
+On a Mac, Safari may unzip the file by itself, leaving a folder called `cuthi_interpolation` instead of a zip. If so, right-click the folder and choose **Compress "cuthi_interpolation"** to get the zip back.
 
-**Step 2: make the plugin zip.**
-1. Open the folder `interpolation-main`, then the folder `qgis_plugin`. Inside it is a folder called `cuthi_interpolation`.
-2. Compress that folder (the `cuthi_interpolation` folder itself, not the files inside it):
-   * Windows: right-click `cuthi_interpolation` and choose **Send to → Compressed (zipped) folder**. In Windows 11 you may need to click **Show more options** first.
-   * macOS: right-click `cuthi_interpolation` and choose **Compress "cuthi_interpolation"**.
-   * Linux: right-click `cuthi_interpolation`, choose **Compress…**, choose the **.zip** format (not `.tar.xz` or `.7z`), and create the file with the name `cuthi_interpolation`. Or, in a terminal opened in the `qgis_plugin` folder, run `zip -r cuthi_interpolation.zip cuthi_interpolation`.
-
-   This makes a file called `cuthi_interpolation.zip` next to the folder.
-
-**Step 3: install it in QGIS.**
+**Step 2: install it in QGIS.**
 1. Open QGIS.
 2. In the menu, choose **Plugins → Manage and Install Plugins…**.
 3. On the left, click **Install from ZIP**.
-4. Click the **…** button, choose the `cuthi_interpolation.zip` file you just made, and click **Install Plugin**. If QGIS warns that the plugin is not from the official repository, click **Yes**.
+4. Click the **…** button, choose the `cuthi_interpolation.zip` file you just downloaded, and click **Install Plugin**. If QGIS warns that the plugin is not from the official repository, click **Yes**.
 5. Close the plugins window.
 
-**Step 4: find the tool.**
+**Step 3: find the tool.**
 1. In the menu, choose **Processing → Toolbox**. A panel opens on the right.
 2. In its search box, type `CUTHI`.
 3. Double-click **CUTHI interpolation (compare with IDW)** to open it.
@@ -93,13 +78,13 @@ The map gets three new layers:
 R² closer to 1 and RMSE closer to 0 are better, so here CUTHI is much better than IDW. To see the full comparison table, copy the file path printed after `Report:` into your web browser's address bar.
 
 ### Without code: click through the tool
-1. Download the sample stations: open [stations.csv](https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv), right-click the page, choose **Save As…** (or **Save Page As…**), and save it as `stations.csv`. It is also in the `sample_data` folder of the ZIP from Step 1.
+1. Download the sample stations: open [stations.csv](https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv), right-click the page, choose **Save As…** (or **Save Page As…**), and save it as `stations.csv`.
 2. In QGIS, choose **Layer → Add Layer → Add Delimited Text Layer…**.
 3. Next to **File name**, click **…** and choose `stations.csv`.
 4. Under **Geometry Definition**, choose **Point coordinates**, set **X field** to `x` and **Y field** to `y`.
 5. Next to **Geometry CRS**, choose **EPSG:32636 - WGS 84 / UTM zone 36N**. If it isn't in the list, click the globe button next to it and search for `32636`.
 6. Click **Add**, then **Close**. The stations appear on the map.
-7. Open the tool (Step 4 above). Set **Point layer (stations)** to `stations`, **Value field** to `temperature` and **Cell size** to `1000`. Leave everything else as it is.
+7. Open the tool (Step 3 above). Set **Point layer (stations)** to `stations`, **Value field** to `temperature` and **Cell size** to `1000`. Leave everything else as it is.
 8. Click **Run**. The results appear as new layers, and the **Log** tab shows the CUTHI and IDW scores.
 
 ## Use it on your own data
@@ -135,7 +120,7 @@ You can leave every setting at its default. This is what each one does:
 The raster is computed with [Fast CUTHI](../fast_cuthi). Time per raster cell grows with the square of the number of stations: about 1 µs with 10 stations, 35 µs with 100 and 6 ms with 1000. A 200 × 200 raster from 50 stations takes about a second.
 
 ## For developers
-* With Python, you can also build the zip from the repository: run `python build_zip.py` in this folder. It also adds the license file.
+* To build the zip from the repository, run `python build_zip.py` in this folder. Attach the new zip to each GitHub release under the same name, `cuthi_interpolation.zip`, because the download link above always points to the latest release.
 * `cuthi_interpolation/fast_cuthi.py` is a copy of [`fast_cuthi/fast_cuthi.py`](../fast_cuthi/fast_cuthi.py). `build_zip.py` refreshes the copy before zipping, so edit the original.
 * Command-line run (the plugin folder must be on `QGIS_PLUGINPATH` and enabled with `qgis_process plugins enable cuthi_interpolation`):
   `qgis_process run cuthi:cuthiinterpolation -- INPUT=stations.gpkg FIELD=temp OUTPUT=surface.tif ERRORS=errors.gpkg REPORT=report.html`
