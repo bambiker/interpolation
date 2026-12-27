@@ -72,7 +72,7 @@ IDW:   R2 0.620  RMSE 1.815
 ```
 The map gets three new layers:
 * **stations**: the 60 sample stations.
-* **CUTHI surface**: the interpolated temperature map.
+* **CUTHI surface**: the interpolated temperature map, from dark purple (cold) to yellow (warm).
 * **Cross-validation errors at stations**: how far off CUTHI and IDW were at each station.
 
 R² closer to 1 and RMSE closer to 0 are better, so here CUTHI is much better than IDW. To see the full comparison table, copy the file path printed after `Report:` into your web browser's address bar.
@@ -85,7 +85,12 @@ R² closer to 1 and RMSE closer to 0 are better, so here CUTHI is much better th
 5. Next to **Geometry CRS**, choose **EPSG:32636 - WGS 84 / UTM zone 36N**. If it isn't in the list, click the globe button next to it and search for `32636`.
 6. Click **Add**, then **Close**. The stations appear on the map.
 7. Open the tool (Step 3 above). Set **Point layer (stations)** to `stations`, **Value field** to `temperature` and **Cell size** to `1000`. Leave everything else as it is.
-8. Click **Run**. The results appear as new layers, and the **Log** tab shows the CUTHI and IDW scores.
+
+   > ⚠️ **Check the value field.** QGIS may select `x`, the first number column, by itself. The map then shows only the stations' position: it changes evenly from west to east. The tool warns about this in the **Log** tab.
+8. Click **Run**. The results appear as new layers, and the **Log** tab shows the CUTHI and IDW scores. The values of **CUTHI surface** should run from about 15.2 to 28.3 °C.
+
+### See CUTHI and IDW side by side
+[compare_cuthi_idw.py](compare_cuthi_idw.py) makes a CUTHI map and an IDW map in the same colours, with contour lines. It uses [stations_gap.csv](../sample_data#an-area-without-stations), which has no stations in the north-east, so you can see what each method does far from any measurement. Run it like the script above: open the file, copy all of it into the Python Console editor and click **Run Script**. Then untick the **CUTHI** group in the **Layers** panel to see the IDW map under it.
 
 ## Use it on your own data
 1. Load your stations as a point layer (for example from a CSV file as above, a shapefile or a GeoPackage). Each station needs a number to interpolate, such as temperature or rainfall.
@@ -99,7 +104,7 @@ You can leave every setting at its default. This is what each one does:
 | Input | Meaning |
 |---|---|
 | Point layer (stations) | Use a projected CRS, such as UTM. Latitude/longitude distorts distances and angles; the tool warns about it. |
-| Value field | The numeric field to interpolate. Features without a value are skipped. |
+| Value field | The numeric field to interpolate, such as temperature. Features without a value are skipped. The tool warns if the field holds the stations' x or y coordinates. |
 | CUTHI hiding power s | Strength of the hiding effect (default 0.5; 0 gives plain IDW). |
 | CUTHI distance power alpha | Default 2. The author's sensitivity tests suggest alpha = 0 may improve CUTHI in some scenarios; cross-validation shows which gives better estimates between stations. **Warning:** with alpha = 0 the map does not pass through the measured values: close to a station it can jump to a different value. Cross-validation doesn't detect this. To keep the measured values on the map, use alpha above 0, such as the default 2. |
 | Compare with IDW | Also cross-validates IDW (on by default). |
@@ -108,7 +113,7 @@ You can leave every setting at its default. This is what each one does:
 | Cell size | 0 means automatic: 200 cells along the longer side. |
 
 ## Outputs
-* **CUTHI surface**: a GeoTIFF raster.
+* **CUTHI surface**: a GeoTIFF raster, shown in Viridis colours from its lowest to its highest value. To change the colours, double-click the layer and choose **Symbology**.
 * **Cross-validation errors at stations**: a point layer with the observed value, the CUTHI and IDW leave-one-out predictions, their errors, and which method was closer (`better`). Colour it by `cuthi_err` or `better` to see where each method struggles.
 * **Comparison report**: an HTML page with R², RMSE and MAE for CUTHI and IDW side by side, the better value highlighted, and the settings used. The same numbers appear in the Processing log.
 

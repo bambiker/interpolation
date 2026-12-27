@@ -7,6 +7,7 @@ import warnings as py_warnings
 import numpy as np
 from osgeo import gdal
 from qgis.core import (
+    QgsColorRampShader,
     QgsCoordinateReferenceSystem,
     QgsFeature,
     QgsFeatureRequest,
@@ -18,6 +19,7 @@ from qgis.core import (
     QgsProcessing,
     QgsProcessingAlgorithm,
     QgsProcessingException,
+    QgsProcessingLayerPostProcessorInterface,
     QgsProcessingOutputNumber,
     QgsProcessingParameterBoolean,
     QgsProcessingParameterExtent,
@@ -28,6 +30,9 @@ from qgis.core import (
     QgsProcessingParameterNumber,
     QgsProcessingParameterRasterDestination,
     QgsRasterFileWriter,
+    QgsRasterShader,
+    QgsSingleBandPseudoColorRenderer,
+    QgsStyle,
     QgsWkbTypes,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QVariant
@@ -42,6 +47,7 @@ CITATION = (
 )
 AUTO_CELLS = 200          # automatic cell size: this many cells along the longer side
 MANY_CELLS = 25_000_000   # warn above this many raster cells
+COLOUR_STEPS = 20         # colour stops of the surface, linear in between
 
 
 class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
@@ -197,6 +203,11 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
                 "With alpha = 0 the surface does not pass through the measured values: "
                 "close to a station it can jump to a different value. Cross-validation "
                 "does not detect this. Use alpha above 0 to keep the measured values."))
+        for column, axis in ((0, "X"), (1, "Y")):
+            if np.ptp(data[:, 2]) > 0 and np.allclose(data[:, 2], data[:, column], rtol=1e-6):
+                warnings.append(self.tr(
+                    "The value field \"%s\" holds the stations' %s coordinates, so the map only "
+                    "shows position. Choose the field with the measured values.") % (field, axis))
         if n < 20:
             warnings.append(self.tr(
                 "Only %d stations. CUTHI's advantage over IDW usually appears with "
@@ -245,9 +256,15 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
         output = self.parameterAsOutputLayer(parameters, self.OUTPUT, context)
         with py_warnings.catch_warnings():
             py_warnings.simplefilter("ignore", FutureWarning)  # GDAL's exceptions notice
-            self._write_raster(output, cuthi, xmin, ymax, pixel, cols, nrows, crs, feedback)
+            low, high = self._write_raster(
+                output, cuthi, xmin, ymax, pixel, cols, nrows, crs, feedback)
         if feedback.isCanceled():
             return {}
+        if context.willLoadLayerOnCompletion(output):
+            # QGIS does not take ownership of the post-processor, so keep a reference.
+            self._colours = _SurfaceColours(low, high)
+            _KEEP_ALIVE[:] = _KEEP_ALIVE[-9:] + [self._colours]
+            context.layerToLoadOnCompletionDetails(output).setPostProcessor(self._colours)
 
         results = {self.OUTPUT: output}
         for prefix, sc in (("CUTHI", cuthi_scores), ("IDW", idw_scores)):
@@ -307,6 +324,7 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
         band = ds.GetRasterBand(1)
         band.SetNoDataValue(-3.4e38)
         xs = xmin + (np.arange(cols) + 0.5) * pixel
+        low, high = math.inf, -math.inf
         block = max(1, min(nrows, 1_000_000 // cols))
         for r0 in range(0, nrows, block):
             if feedback.isCanceled():
@@ -315,10 +333,12 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
             ys = ymax - (np.arange(r0, r1) + 0.5) * pixel
             gx, gy = np.meshgrid(xs, ys)
             values = model.interpolate_many(np.column_stack([gx.ravel(), gy.ravel()]))
+            low, high = min(low, float(values.min())), max(high, float(values.max()))
             band.WriteArray(values.reshape(r1 - r0, cols).astype(np.float32), 0, r0)
             feedback.setProgress(100.0 * r1 / nrows)
         band.FlushCache()
         ds = None  # closes the file
+        return low, high
 
     def _write_errors(self, parameters, context, crs, data, feature_ids, cuthi_pred, idw_pred):
         fields = QgsFields()
@@ -345,6 +365,37 @@ class CuthiInterpolationAlgorithm(QgsProcessingAlgorithm):
             f.setAttributes(attrs)
             sink.addFeature(f, QgsFeatureSink.FastInsert)
         return dest_id
+
+
+_KEEP_ALIVE = []
+
+
+class _SurfaceColours(QgsProcessingLayerPostProcessorInterface):
+    """Shows the loaded surface in Viridis colours instead of QGIS's default grey."""
+
+    def __init__(self, low, high):
+        super().__init__()
+        self.low, self.high = low, high
+
+    def postProcessLayer(self, layer, context, feedback):  # noqa: N802
+        ramp = QgsStyle.defaultStyle().colorRamp("Viridis")
+        if ramp is None or not self.high > self.low:
+            return                                  # keep QGIS's default style
+        function = QgsColorRampShader(self.low, self.high, ramp)
+        function.setColorRampType(QgsColorRampShader.Interpolated)
+        items = []
+        for i in range(COLOUR_STEPS + 1):
+            value = self.low + (self.high - self.low) * i / COLOUR_STEPS
+            items.append(QgsColorRampShader.ColorRampItem(
+                value, ramp.color(i / COLOUR_STEPS), "%.4g" % value))
+        function.setColorRampItemList(items)
+        shader = QgsRasterShader()
+        shader.setRasterShaderFunction(function)
+        renderer = QgsSingleBandPseudoColorRenderer(layer.dataProvider(), 1, shader)
+        renderer.setClassificationMin(self.low)
+        renderer.setClassificationMax(self.high)
+        layer.setRenderer(renderer)
+        layer.triggerRepaint()
 
 
 def _warn(feedback, message):
