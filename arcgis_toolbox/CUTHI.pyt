@@ -171,6 +171,11 @@ class CuthiInterpolation(object):
                 "With alpha = 0 the surface does not pass through the measured values: "
                 "close to a station it can jump to a different value. Cross-validation "
                 "does not detect this. Use alpha above 0 to keep the measured values.")
+        for column, axis in ((0, "X"), (1, "Y")):
+            if np.ptp(data[:, 2]) > 0 and np.allclose(data[:, 2], data[:, column], rtol=1e-6):
+                warnings.append(
+                    "The value field \"%s\" holds the stations' %s coordinates, so the map only "
+                    "shows position. Choose the field with the measured values." % (field, axis))
         if n < 20:
             warnings.append(
                 "Only %d stations. CUTHI's advantage over IDW usually appears with "

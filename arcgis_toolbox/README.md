@@ -72,7 +72,7 @@ This example hasn't been run in ArcGIS Pro yet. If it fails, please [open an iss
 2. On the **Analysis** tab, click **Tools**, search for **XY Table To Point** and open it.
 3. Set **Input Table** to `stations.csv`, **X Field** to `x`, **Y Field** to `y`.
 4. For **Coordinate System**, click the globe button, search for `32636`, choose **WGS 1984 UTM Zone 36N** and click **OK**. Click **Run**. The stations appear on the map.
-5. Open the CUTHI tool (Step 3 above). Set **Input point features** to the new stations layer, **Value field** to `temperature`, choose where to save the **Output CUTHI raster**, and set **Output cell size** to `1000`.
+5. Open the CUTHI tool (Step 3 above). Set **Input point features** to the new stations layer, **Value field** to `temperature` (not `x` or `y`, which are the stations' position), choose where to save the **Output CUTHI raster**, and set **Output cell size** to `1000`.
 6. Click **Run**. When it finishes, click **View Details** at the bottom of the tool to see the CUTHI and IDW scores.
 
 ## Use it on your own data
@@ -87,7 +87,7 @@ You can leave every setting at its default, except the output raster. This is wh
 | Input | Meaning |
 |---|---|
 | Input point features | Points or multipoints. Use a projected coordinate system, such as UTM; the tool warns about latitude/longitude. |
-| Value field | The numeric field to interpolate. Points without a value are skipped. |
+| Value field | The numeric field to interpolate, such as temperature. Points without a value are skipped. The tool warns if the field holds the stations' x or y coordinates. |
 | Output CUTHI raster | For example a `.tif` file or a raster in a file geodatabase. |
 | CUTHI hiding power s | Strength of the hiding effect (default 0.5; 0 gives plain IDW). |
 | CUTHI distance power alpha | Default 2. The author's sensitivity tests suggest alpha = 0 may improve CUTHI in some scenarios; cross-validation shows which gives better estimates between stations. **Warning:** with alpha = 0 the map does not pass through the measured values: close to a station it can jump to a different value. Cross-validation doesn't detect this. To keep the measured values on the map, use alpha above 0, such as the default 2. |
