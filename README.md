@@ -356,6 +356,60 @@ print(fs.interpolate_latlon(temperature, lat, lon, 31.9, 35.0))   # the value at
 
 To change CUTHI's [settings](#settings), add them to the call: `fs.interpolate(..., alpha=2, s=0.5)`. For other methods, use `method="idw"` or `method="kriging"`. The [package page](https://pypi.org/project/fieldstats/) explains everything else it can do, such as estimating the mean of an area from a few stations.
 
+## CUTHI or kriging?
+Sometimes one is better and sometimes the other. It depends mostly on what you measure:
+
+| Your field… | Examples | Usually better |
+|---|---|---|
+| changes gradually | temperature over flat land, air pressure | Kriging |
+| has sharp borders between fairly even areas | a weather front, soil types, land use | CUTHI over most of the map (lower MAE). The largest errors, right at the border, are similar or slightly smaller with kriging (RMSE). |
+
+CUTHI also never gives a value above the highest or below the lowest measurement. Kriging can, for example negative rainfall.
+
+This example shows both cases, with the same 40 stations. The true map is known, so the errors are for the whole map and not only at the stations:
+```python
+import fieldstats as fs
+import numpy as np
+
+
+def smooth(x, y):    # temperature changes gradually
+    return 22 + 4 * np.sin(x / 18) + 3 * np.cos(y / 25)
+
+
+def front(x, y):     # cold air (18) next to warm air (26), with a sharp border
+    return np.where(x + 10 * np.sin(y / 15) < 50, 18.0, 26.0)
+
+
+rng = np.random.default_rng(0)
+stations = rng.uniform(0, 100, (40, 2))                       # 40 random stations, in km
+x, y = np.meshgrid(np.arange(0.5, 100), np.arange(0.5, 100))  # a 100 x 100 km map
+grid = np.dstack([x, y])
+
+for name, field in (("smooth", smooth), ("front", front)):
+    values = field(stations[:, 0], stations[:, 1])
+    for method in ("cuthi", "kriging", "idw"):
+        error = fs.interpolate(values, stations, grid, method=method) - field(x, y)
+        print("%-7s %-8s MAE %.2f  RMSE %.2f" % (
+            name, method, np.abs(error).mean(), np.sqrt((error ** 2).mean())))
+```
+It prints:
+```
+smooth  cuthi    MAE 0.49  RMSE 0.63
+smooth  kriging  MAE 0.31  RMSE 0.45
+smooth  idw      MAE 1.14  RMSE 1.44
+front   cuthi    MAE 0.62  RMSE 1.66
+front   kriging  MAE 0.74  RMSE 1.57
+front   idw      MAE 1.47  RMSE 2.00
+```
+The result doesn't depend on a lucky choice of stations. With 300 random sets of 40 stations, CUTHI had a lower error than kriging in this share of the maps:
+
+| Field | By MAE | By RMSE |
+|---|---|---|
+| Smooth | 0% | 1% |
+| Front | 99% | 35% |
+
+These are synthetic fields, and kriging here uses the default settings of `fieldstats`. For your own stations, compare with `fs.cross_validate(values, locations, method="kriging")`, and look at both MAE and RMSE.
+
 <a id="r-package"></a>
 
 # 📦 R package
