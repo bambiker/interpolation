@@ -18,7 +18,8 @@ The most common method, **IDW** (Inverse Distance Weighting), gives every statio
 | QGIS | [QGIS plugin](#qgis-plugin) | No |
 | ArcGIS Pro | [ArcGIS Pro toolbox](#arcgis-pro-toolbox) | No |
 | R | [R package](#r-package) | Copy and paste |
-| Python, MATLAB, Julia, C, C++, Java, C#, JavaScript, Go or Rust | [Fast CUTHI](#fast-cuthi) | Yes |
+| Python | [Python package](#python-package): `pip install fieldstats` | Copy and paste |
+| MATLAB, Julia, C, C++, Java, C#, JavaScript, Go or Rust | [Fast CUTHI](#fast-cuthi) | Yes |
 | Nothing yet, I just want to see it work | [Open the notebook in Google Colab](https://colab.research.google.com/github/bambiker/interpolation/blob/main/cuthi.ipynb): it runs in your web browser, with nothing to install. Sign in with a Google account, then choose **Runtime → Run all**. | No |
 
 Every version can also compare CUTHI with IDW on your own data, so you can see which one is more accurate for you (see [How to read the scores](#how-to-read-the-scores)).
@@ -33,7 +34,7 @@ To check how accurate a method is, **cross-validation** hides one station at a t
 * **alpha**: how fast weight drops with distance. The default is 2. The author's sensitivity tests suggest alpha = 0 may improve CUTHI in some scenarios; cross-validation shows which gives better estimates between stations.
 
   > ⚠️ **Warning about alpha = 0:** the map does not pass through the measured values. Distance no longer counts, so right next to a station the estimate can jump to a different value. In the [sample data](sample_data), 1 cm from a station that measured 23.7 °C, alpha = 0 gives between 24.1 and 25.1 °C depending on the direction, while alpha = 2 gives 23.7 °C. Cross-validation doesn't detect this, because it hides the station it tests. To keep the measured values on the map, use alpha above 0.
-* **Coordinates**: use x and y in metres, such as UTM. Latitude and longitude in degrees distort distances and angles.
+* **Coordinates**: use x and y in metres, such as UTM. Latitude and longitude in degrees distort distances and angles. In Python, the [`fieldstats` package](#python-package) also works directly with latitude and longitude.
 
 <a id="fast-cuthi"></a>
 
@@ -67,6 +68,8 @@ Every version works the same way. Build a model once from the stations (x, y, z)
 Each version also has a one-shot `fast_cuthi(x, y, stations, s, alpha)` call with the same arguments as `cuthi()`. Each file ends with the same example, so you can check that every language prints the same numbers.
 
 ## Try it in Python
+The easiest way to use CUTHI in Python is the [Python package](#python-package), which installs with `pip`. The example below uses the single file `fast_cuthi.py` instead. It needs only NumPy, and is handy if you want to copy the code into your own project.
+
 This example estimates temperatures from 60 [sample stations](sample_data) and compares CUTHI with IDW.
 1. Open a terminal (see [How to open a terminal](#how-to-open-a-terminal) below).
 2. Install Python and NumPy:
@@ -291,6 +294,121 @@ Time per estimated point, with random stations (s=0.5, alpha=2):
 | 20 | 1.1 ms | 0.023 ms | 0.0072 ms | 0.0009 ms |
 | 100 | 27 ms | 0.056 ms | 0.17 ms | 0.013 ms |
 | 1000 | 2,800 ms | 8.5 ms | 19 ms | 1.3 ms |
+
+<a id="python-package"></a>
+
+# 🐍 Python package
+[`fieldstats`](https://pypi.org/project/fieldstats/) is a Python package by the author of CUTHI. It interpolates with CUTHI, IDW or kriging, in planar coordinates or directly in latitude and longitude, and compares the methods by cross-validation. It needs Python 3.9 or later.
+
+**Step 1: install it.** Open a terminal (see [How to open a terminal](#how-to-open-a-terminal)) and run:
+* Windows: `python -m pip install fieldstats`
+* macOS: `python3 -m pip install fieldstats`
+* Linux: Ubuntu and Debian block `pip` outside a virtual environment, so make one first:
+  ```bash
+  sudo apt install python3-venv
+  python3 -m venv cuthi_env
+  source cuthi_env/bin/activate
+  pip install fieldstats
+  ```
+  Each time you open a new terminal, run the `source` line again before using it.
+
+If you don't have Python yet, see steps 1 and 2 of [Try it in Python](#try-it-in-python).
+
+**Step 2: try it.** Save this as `fieldstats_example.py`, and run it with `python fieldstats_example.py` (`python3` on macOS). It reads the [sample stations](sample_data) from this page, so you need an internet connection:
+```python
+import io
+import urllib.request
+
+import fieldstats as fs
+import numpy as np
+
+# 60 temperature stations (x, y in metres, UTM zone 36N); 20 of them are clustered
+url = "https://raw.githubusercontent.com/bambiker/interpolation/main/sample_data/stations.csv"
+csv = urllib.request.urlopen(url).read().decode()
+stations = np.loadtxt(io.StringIO(csv), delimiter=",", skiprows=1, usecols=(1, 2, 3))
+locations, values = stations[:, :2], stations[:, 2]
+
+# Temperature at one point (CUTHI is the default method)
+print("CUTHI: %.2f" % fs.interpolate(values, locations, [(700000, 3500000)])[0])
+
+# Compare the methods by leave-one-out cross-validation
+for method in ("cuthi", "idw"):
+    score = fs.cross_validate(values, locations, method=method)
+    print("%-5s R2 %.3f  RMSE %.3f  MAE %.3f" % (method, score["r2"], score["rmse"], score["mae"]))
+```
+It prints:
+```
+CUTHI: 22.02
+cuthi R2 0.948  RMSE 0.671  MAE 0.441
+idw   R2 0.620  RMSE 1.815  MAE 1.298
+```
+These are the same results as Fast CUTHI.
+
+**If your stations are in latitude and longitude**, use `interpolate_latlon` and `cross_validate_latlon`. There is no need to convert to UTM:
+```python
+import fieldstats as fs
+
+lat = [31.78, 32.08, 32.79, 31.25, 29.56]
+lon = [35.21, 34.78, 34.99, 34.79, 34.95]
+temperature = [18.2, 21.5, 20.9, 22.4, 27.1]
+print(fs.interpolate_latlon(temperature, lat, lon, 31.9, 35.0))   # the value at 31.9 N, 35.0 E
+```
+
+To change CUTHI's [settings](#settings), add them to the call: `fs.interpolate(..., alpha=2, s=0.5)`. For other methods, use `method="idw"` or `method="kriging"`. The [package page](https://pypi.org/project/fieldstats/) explains everything else it can do, such as estimating the mean of an area from a few stations.
+
+## CUTHI or kriging?
+Sometimes one is better and sometimes the other. It depends mostly on what you measure:
+
+| Your field… | Examples | Usually better |
+|---|---|---|
+| changes gradually | temperature over flat land, air pressure | Kriging |
+| has sharp borders between fairly even areas | a weather front, soil types, land use | CUTHI over most of the map (lower MAE). The largest errors, right at the border, are similar or slightly smaller with kriging (RMSE). |
+
+CUTHI also never gives a value above the highest or below the lowest measurement. Kriging can, for example negative rainfall.
+
+This example shows both cases, with the same 40 stations. The true map is known, so the errors are for the whole map and not only at the stations:
+```python
+import fieldstats as fs
+import numpy as np
+
+
+def smooth(x, y):    # temperature changes gradually
+    return 22 + 4 * np.sin(x / 18) + 3 * np.cos(y / 25)
+
+
+def front(x, y):     # cold air (18) next to warm air (26), with a sharp border
+    return np.where(x + 10 * np.sin(y / 15) < 50, 18.0, 26.0)
+
+
+rng = np.random.default_rng(0)
+stations = rng.uniform(0, 100, (40, 2))                       # 40 random stations, in km
+x, y = np.meshgrid(np.arange(0.5, 100), np.arange(0.5, 100))  # a 100 x 100 km map
+grid = np.dstack([x, y])
+
+for name, field in (("smooth", smooth), ("front", front)):
+    values = field(stations[:, 0], stations[:, 1])
+    for method in ("cuthi", "kriging", "idw"):
+        error = fs.interpolate(values, stations, grid, method=method) - field(x, y)
+        print("%-7s %-8s MAE %.2f  RMSE %.2f" % (
+            name, method, np.abs(error).mean(), np.sqrt((error ** 2).mean())))
+```
+It prints:
+```
+smooth  cuthi    MAE 0.49  RMSE 0.63
+smooth  kriging  MAE 0.31  RMSE 0.45
+smooth  idw      MAE 1.14  RMSE 1.44
+front   cuthi    MAE 0.62  RMSE 1.66
+front   kriging  MAE 0.74  RMSE 1.57
+front   idw      MAE 1.47  RMSE 2.00
+```
+The result doesn't depend on a lucky choice of stations. With 300 random sets of 40 stations, CUTHI had a lower error than kriging in this share of the maps:
+
+| Field | By MAE | By RMSE |
+|---|---|---|
+| Smooth | 0% | 1% |
+| Front | 99% | 35% |
+
+These are synthetic fields, and kriging here uses the default settings of `fieldstats`. For your own stations, compare with `fs.cross_validate(values, locations, method="kriging")`, and look at both MAE and RMSE.
 
 <a id="r-package"></a>
 
