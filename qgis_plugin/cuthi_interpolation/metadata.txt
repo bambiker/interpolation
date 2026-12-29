@@ -6,7 +6,13 @@ about=CUTHI ("Clusters Unifying Through Hiding" Interpolation) improves Inverse 
     The tool creates an interpolated raster from a point layer and a numeric field. It also runs leave-one-out cross-validation for CUTHI and IDW and reports R², RMSE and MAE side by side, with an optional point layer of the error at every station.
     Uses NumPy, which is included with QGIS.
     Please cite: Benmoshe, N. (2025). A Simple Solution for the Inverse Distance Weighting Interpolation (IDW) Clustering Problem. Sci, 7(1), 30. https://doi.org/10.3390/sci7010030
-version=1.0.0
+version=1.1.0
+changelog=1.1.0
+    - The CUTHI surface opens in colour (Viridis) instead of grey.
+    - Warns when the value field holds the stations' x or y coordinates.
+    - Warns that with alpha = 0 the surface does not pass through the measured values.
+    1.0.0
+    - First release.
 author=Nir Benmoshe
 email=nir.benmoshe@mail.huji.ac.il
 repository=https://github.com/bambiker/interpolation
